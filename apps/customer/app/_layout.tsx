@@ -21,7 +21,10 @@ export default function RootLayout() {
 
   return (
     <AppProviders>
-      <Stack screenOptions={{ headerShown: false }} />
+      {/* Transparent so the theme's field colour from ThemeProvider shows through. */}
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}
+      />
     </AppProviders>
   );
 }
