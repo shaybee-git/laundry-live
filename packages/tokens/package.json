@@ -1,0 +1,31 @@
+{
+  "name": "@dhulai/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Dhulai design tokens: colours, type, radius, spacing, shadows, glass and motion, for NativeWind and Tailwind.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./theme.css": "./css/theme.css",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "generate": "tsx scripts/generate-css.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc -b",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@dhulai/config": "workspace:*",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
