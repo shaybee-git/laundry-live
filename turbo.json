@@ -21,7 +21,7 @@
       "outputs": ["dist/types/**", "*.tsbuildinfo"]
     },
     "test": {
-      "outputs": ["coverage/**"]
+      "outputs": []
     },
     "doctor": {
       "cache": false

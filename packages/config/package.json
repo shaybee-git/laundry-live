@@ -21,7 +21,6 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@dhulai/tokens": "workspace:*",
     "@eslint/js": "10.0.1",
     "eslint-config-prettier": "10.2.0",
     "eslint-import-resolver-typescript": "4.4.6",
@@ -36,6 +35,7 @@
     "typescript": "6.0.3"
   },
   "peerDependencies": {
-    "eslint": ">=10"
+    "eslint": ">=10",
+    "@dhulai/tokens": "workspace:*"
   }
 }
