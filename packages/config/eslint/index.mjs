@@ -144,6 +144,12 @@ export function createConfig({
         globals: { ...globals.node },
       },
     },
+    {
+      // `.js`/`.cjs` tool configs (metro, babel, tailwind) are CommonJS.
+      files: ['**/*.{js,cjs}'],
+      languageOptions: { sourceType: 'commonjs' },
+      rules: { '@typescript-eslint/no-require-imports': 'off' },
+    },
     ...(react ? [reactHooks.configs.flat['recommended-latest']] : []),
     ...(layout ? [boundaryRules(layout.routesDir, layout.srcDir)] : []),
     ...extra,
