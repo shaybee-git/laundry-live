@@ -1,0 +1,10 @@
+{
+  "extends": ["expo/tsconfig.base", "@dhulai/config/tsconfig/expo.json"],
+  "compilerOptions": {
+    "types": ["expo/types"],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "nativewind-env.d.ts"],
+  "exclude": ["node_modules"],
+  "references": [{ "path": "../../packages/tokens" }]
+}
