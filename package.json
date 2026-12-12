@@ -1,0 +1,32 @@
+{
+  "name": "dhulai",
+  "private": true,
+  "description": "Dhulai — laundry pickup and delivery for Pakistan. Monorepo for the mobile apps, website and API.",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=12.29.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "doctor": "turbo run doctor",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@dhulai/config": "workspace:*",
+    "eslint": "10.17.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.2",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3"
+  }
+}
