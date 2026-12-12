@@ -8,7 +8,7 @@
     "dev": "expo start --dev-client --port 8082",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "doctor": "expo-doctor"
   },

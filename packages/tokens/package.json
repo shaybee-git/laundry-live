@@ -15,7 +15,7 @@
   },
   "scripts": {
     "generate": "tsx scripts/generate-css.ts",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc -b",
     "test": "vitest run"
   },
