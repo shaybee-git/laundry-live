@@ -8,3 +8,4 @@ DHULAI_MASTER_PROMPT.md
 **/android/
 **/ios/
 packages/tokens/css/theme.css
+**/expo-env.d.ts
