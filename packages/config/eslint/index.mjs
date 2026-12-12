@@ -150,6 +150,10 @@ export function createConfig({
       languageOptions: { sourceType: 'commonjs' },
       rules: { '@typescript-eslint/no-require-imports': 'off' },
     },
+    {
+      files: ['**/*.{js,mjs,cjs}'],
+      rules: { '@typescript-eslint/consistent-type-imports': 'off' },
+    },
     ...(react ? [reactHooks.configs.flat['recommended-latest']] : []),
     ...(layout ? [boundaryRules(layout.routesDir, layout.srcDir)] : []),
     ...extra,
