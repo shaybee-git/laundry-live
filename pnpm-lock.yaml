@@ -228,9 +228,15 @@ importers:
 
   apps/admin:
     dependencies:
+      '@dhulai/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@dhulai/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
+      '@dhulai/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@expo-google-fonts/inter':
         specifier: 0.4.3
         version: 0.4.3
@@ -395,9 +401,15 @@ importers:
 
   apps/customer:
     dependencies:
+      '@dhulai/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@dhulai/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
+      '@dhulai/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@expo-google-fonts/inter':
         specifier: 0.4.3
         version: 0.4.3
@@ -507,9 +519,15 @@ importers:
 
   apps/partner:
     dependencies:
+      '@dhulai/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@dhulai/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
+      '@dhulai/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@expo-google-fonts/inter':
         specifier: 0.4.3
         version: 0.4.3

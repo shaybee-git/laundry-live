@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { env } from '@/lib/env';
 import { useTheme } from '@/providers/theme-provider';
 import { ColorSwatch } from '../components/color-swatch';
+import { KitLink } from '../components/kit-link';
 import { StatusPills } from '../components/status-pills';
 import { ThemeSwitcher } from '../components/theme-switcher';
 import { TokenSection } from '../components/token-section';
@@ -40,6 +41,7 @@ export function TokenPreviewScreen() {
       </View>
 
       <ThemeSwitcher />
+      <KitLink />
 
       <TokenSection title="Brand">
         <View className="flex-row flex-wrap gap-3">

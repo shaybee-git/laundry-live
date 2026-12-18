@@ -4,6 +4,7 @@ import { env } from '@/lib/env';
 import { useTheme } from '@/providers/theme-provider';
 import splashDark from '../../../../assets/images/splash-icon-dark.png';
 import splashLight from '../../../../assets/images/splash-icon.png';
+import { KitLink } from '../components/kit-link';
 import { ThemeSwitcher } from '../components/theme-switcher';
 
 const SPLASH = { light: splashLight, dark: splashDark } as const;
@@ -34,6 +35,7 @@ export function PlaceholderScreen() {
         <Text className="font-display-semibold text-label text-ink">Appearance</Text>
         <ThemeSwitcher />
       </View>
+      <KitLink />
       <Text className="font-body-medium text-caption text-muted">
         {env.appEnv} · {scheme}
       </Text>

@@ -1,55 +1,23 @@
-import { THEMES, type ThemeColors, type ThemeName, themeCssVariables } from '@dhulai/tokens';
-import { StatusBar } from 'expo-status-bar';
-import { colorScheme as nativewindScheme, useColorScheme, vars } from 'nativewind';
-import { createContext, type ReactNode, use, useCallback, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { themeCssVariables } from '@dhulai/tokens';
+import { useTheme } from '@dhulai/ui';
+import { colorScheme as nativewindScheme, vars } from 'nativewind';
+import { type ReactNode, useEffect, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-export type ThemePreference = 'light' | 'dark' | 'system';
-
-interface ThemeContextValue {
-  /** What the user picked. */
-  preference: ThemePreference;
-  /** The theme in effect after resolving "system". */
-  scheme: ThemeName;
-  colors: ThemeColors;
-  setPreference: (preference: ThemePreference) => void;
-}
-
-const ThemeContext = createContext<ThemeContextValue | null>(null);
+export { type ThemePreference, useTheme } from '@dhulai/ui';
 
 /**
- * Applies the light or dark token variables (`--dh-*`) to the whole tree so
- * NativeWind classes like `bg-field` and `text-ink` follow the theme.
- * Persisting the preference per device arrives with local storage in Phase 2.
+ * Keeps NativeWind classes (`text-ink`, `bg-card`, `dark:`) in step with the
+ * UI kit's theme. The kit's ThemeProvider owns the choice and persists it;
+ * this only applies the matching `--dh-*` variables to the tree.
  */
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const { colorScheme } = useColorScheme();
-  const [preference, setPreferenceState] = useState<ThemePreference>('system');
-  const scheme: ThemeName = colorScheme === 'dark' ? 'dark' : 'light';
-
-  const setPreference = useCallback((next: ThemePreference) => {
-    setPreferenceState(next);
-    nativewindScheme.set(next);
-  }, []);
-
-  const value = useMemo(
-    () => ({ preference, scheme, colors: THEMES[scheme], setPreference }),
-    [preference, scheme, setPreference],
-  );
-  const themeVariables = useMemo(() => vars(themeCssVariables(scheme)), [scheme]);
-
-  return (
-    <ThemeContext value={value}>
-      <View style={themeVariables} className="flex-1 bg-field">
-        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        {children}
-      </View>
-    </ThemeContext>
-  );
+export function NativeWindTheme({ children }: { children: ReactNode }) {
+  const { scheme } = useTheme();
+  useEffect(() => {
+    nativewindScheme.set(scheme);
+  }, [scheme]);
+  const variables = useMemo(() => vars(themeCssVariables(scheme)), [scheme]);
+  return <View style={[styles.root, variables]}>{children}</View>;
 }
 
-export function useTheme(): ThemeContextValue {
-  const context = use(ThemeContext);
-  if (!context) throw new Error('useTheme must be used inside <ThemeProvider>');
-  return context;
-}
+const styles = StyleSheet.create({ root: { flex: 1 } });
