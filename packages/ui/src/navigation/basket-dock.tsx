@@ -25,6 +25,8 @@ export interface BasketDockProps {
   buttonTone?: 'light' | 'accent';
   /** Ref on the button, so a "fly to basket" dot can be aimed at it. */
   targetRef?: Ref<ComponentRef<typeof View>>;
+  /** Lay out in the page flow instead of floating above the screen (kit, docs). */
+  inline?: boolean;
   testID?: string;
 }
 
@@ -37,6 +39,7 @@ export function BasketDock({
   onPress,
   buttonTone = 'light',
   targetRef,
+  inline = false,
   testID,
 }: BasketDockProps) {
   const t = useTranslations();
@@ -61,7 +64,10 @@ export function BasketDock({
   return (
     <Animated.View
       testID={testID}
-      style={[styles.anchor, { bottom: Math.max(30, insets.bottom + 10) }, dockStyle]}
+      style={[
+        inline ? null : [styles.anchor, { bottom: Math.max(30, insets.bottom + 10) }],
+        dockStyle,
+      ]}
     >
       <GlassView
         level="bar"

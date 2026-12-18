@@ -12,6 +12,8 @@ import { getLocales } from 'expo-localization';
 import { type ReactNode, createContext, use, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { IntlProvider } from 'use-intl';
+// Type-only: brings in the message-key typing for every app that uses the kit.
+import type {} from './use-intl';
 import { PREFERENCE_KEYS, readPreference, writePreference } from '../lib/preferences';
 
 interface LocaleContextValue {

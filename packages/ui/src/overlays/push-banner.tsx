@@ -14,13 +14,15 @@ export interface PushBannerProps {
   body: string;
   visible: boolean;
   onPress?: () => void;
+  /** Lay out in the page flow instead of dropping in over the screen (kit, docs). */
+  inline?: boolean;
 }
 
 /**
  * In-app preview of a push notification (prototype `.push`), shown while the
  * app is open. Real push delivery arrives with the notifications phase.
  */
-export function PushBanner({ title, body, visible, onPress }: PushBannerProps) {
+export function PushBanner({ title, body, visible, onPress, inline = false }: PushBannerProps) {
   const t = useTranslations();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -34,7 +36,7 @@ export function PushBanner({ title, body, visible, onPress }: PushBannerProps) {
 
   return (
     <Animated.View
-      style={[styles.anchor, { top: Math.max(54, insets.top + 4) }, style]}
+      style={[inline ? null : [styles.anchor, { top: Math.max(54, insets.top + 4) }], style]}
       pointerEvents={visible ? 'auto' : 'none'}
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}

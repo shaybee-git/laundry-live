@@ -23,6 +23,8 @@ export interface TabBarProps<K extends string> {
   tabs: readonly TabItem<K>[];
   active: K;
   onChange: (key: K) => void;
+  /** Lay out in the page flow instead of floating above the screen (kit, docs). */
+  inline?: boolean;
   testID?: string;
 }
 
@@ -32,7 +34,13 @@ const PAD = 6;
  * Floating glass tab bar with a sliding lens behind the active tab (prototype
  * `.tabbar`). Usable as the `tabBar` of an Expo Router `<Tabs>`.
  */
-export function TabBar<K extends string>({ tabs, active, onChange, testID }: TabBarProps<K>) {
+export function TabBar<K extends string>({
+  tabs,
+  active,
+  onChange,
+  inline = false,
+  testID,
+}: TabBarProps<K>) {
   const t = useTranslations();
   const { c } = useTheme();
   const { direction } = useLocale();
@@ -61,7 +69,8 @@ export function TabBar<K extends string>({ tabs, active, onChange, testID }: Tab
       accessibilityRole="tablist"
       style={[
         styles.bar,
-        { bottom: Math.max(26, insets.bottom + 8), boxShadow: c['tab-bar-shadow'] },
+        inline ? null : [styles.floating, { bottom: Math.max(26, insets.bottom + 8) }],
+        { boxShadow: c['tab-bar-shadow'] },
       ]}
     >
       {tabWidth > 0 ? (
@@ -113,10 +122,8 @@ export function TabBar<K extends string>({ tabs, active, onChange, testID }: Tab
 }
 
 const styles = StyleSheet.create({
+  floating: { position: 'absolute', left: 18, right: 18 },
   bar: {
-    position: 'absolute',
-    left: 18,
-    right: 18,
     height: 70,
     borderRadius: 999,
     paddingHorizontal: PAD,
