@@ -5,6 +5,8 @@ packages:
 # pnpm 12 blocks dependency install scripts unless they are allowed here.
 # Only packages that need a native build step are allowed.
 allowBuilds:
+  # Ships prebuilt binaries per platform; its install script is only a source-build fallback.
+  '@parcel/watcher': false
   '@swc/core': true
   esbuild: true
   sharp: true
