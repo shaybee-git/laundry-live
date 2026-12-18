@@ -23,6 +23,7 @@ export const API_ROUTES = {
   basketItems: '/v1/basket/items',
   basketLine: '/v1/basket/lines/:lineId',
   basketCustomPieces: '/v1/basket/custom-pieces',
+  basketLineQuote: '/v1/basket/lines/:lineId/quote',
   promos: '/v1/basket/promos',
   checkout: '/v1/basket/checkout',
 

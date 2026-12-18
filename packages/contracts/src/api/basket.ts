@@ -75,3 +75,7 @@ export const UpdateBasket = z.strictObject({
   useCredit: z.boolean().optional(),
 });
 export type UpdateBasket = z.infer<typeof UpdateBasket>;
+
+/** Accept or decline the admin's quote for a custom piece. */
+export const RespondToQuote = z.strictObject({ accept: z.boolean() });
+export type RespondToQuote = z.infer<typeof RespondToQuote>;
