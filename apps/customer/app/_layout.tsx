@@ -1,12 +1,21 @@
 import '../src/global.css';
 
-import { Stack } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useAppFonts } from '@/hooks/use-app-fonts';
 import { AppProviders } from '@/providers/app-providers';
 
 void SplashScreen.preventAutoHideAsync();
+
+/**
+ * React Navigation paints its own background (#F2F2F2 by default) over the
+ * glass backdrop; a transparent theme lets the ice-blue or navy field show.
+ */
+const NAVIGATION_THEME = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: 'transparent', card: 'transparent' },
+};
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useAppFonts();
@@ -21,10 +30,12 @@ export default function RootLayout() {
 
   return (
     <AppProviders>
-      {/* Transparent so the theme's field colour from ThemeProvider shows through. */}
-      <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}
-      />
+      <ThemeProvider value={NAVIGATION_THEME}>
+        {/* Transparent so the glass backdrop shows through. */}
+        <Stack
+          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}
+        />
+      </ThemeProvider>
     </AppProviders>
   );
 }
