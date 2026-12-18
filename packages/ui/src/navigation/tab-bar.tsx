@@ -64,6 +64,7 @@ export function TabBar<K extends string>({
     <GlassView
       testID={testID}
       level="bar"
+      scrolls={inline}
       fill={c['tab-bar-fill']}
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
       accessibilityRole="tablist"

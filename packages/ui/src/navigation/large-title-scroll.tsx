@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { type ScrollViewProps, StyleSheet, View } from 'react-native';
+import { type FlatListProps, type ScrollViewProps, StyleSheet, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -24,26 +24,14 @@ export interface LargeTitleScrollProps extends Omit<ScrollViewProps, 'onScroll' 
 /** Scroll distance over which the large title hands over to the bar title. */
 const COLLAPSE = 48;
 
-/**
- * Screen scroll view with an iOS-style large title that shrinks away while a
- * glass header bar with the small title fades in (prototype `.hdr`).
- */
-export function LargeTitleScroll({
-  title,
-  leading,
-  trailing,
-  children,
-  contentContainerStyle,
-  ...rest
-}: LargeTitleScrollProps) {
-  const { c } = useTheme();
+/** Scroll position, the header's top padding and the animated title styles. */
+function useLargeTitle() {
   const insets = useSafeAreaInsets();
   const top = Math.max(56, insets.top + 12);
   const y = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
     y.value = event.contentOffset.y;
   });
-
   const barStyle = useAnimatedStyle(() => ({
     opacity: interpolate(y.value, [COLLAPSE * 0.5, COLLAPSE], [0, 1], Extrapolation.CLAMP),
   }));
@@ -56,45 +44,130 @@ export function LargeTitleScroll({
       { scale: interpolate(y.value, [-80, 0, COLLAPSE], [1.08, 1, 0.92], Extrapolation.CLAMP) },
     ],
   }));
+  return { top, onScroll, barStyle, smallTitle, largeTitle };
+}
 
+type TitleState = ReturnType<typeof useLargeTitle>;
+
+function LargeTitle({ title, state }: { title: string; state: TitleState }) {
+  return (
+    <Animated.View style={[styles.large, state.largeTitle]}>
+      <Text variant="title" accessibilityRole="header">
+        {title}
+      </Text>
+    </Animated.View>
+  );
+}
+
+function TitleBar({
+  title,
+  leading,
+  trailing,
+  state,
+}: {
+  title: string;
+  leading?: ReactNode;
+  trailing?: ReactNode;
+  state: TitleState;
+}) {
+  const { c } = useTheme();
+  return (
+    <View
+      style={[styles.header, { paddingTop: state.top, minHeight: state.top + 52 }]}
+      pointerEvents="box-none"
+    >
+      <Animated.View style={[StyleSheet.absoluteFill, state.barStyle]} pointerEvents="none">
+        <GlassView
+          level="bar"
+          fill={c['header-fill']}
+          style={[StyleSheet.absoluteFill, { boxShadow: c['header-shadow'] }]}
+        />
+      </Animated.View>
+      <View style={styles.side}>{leading}</View>
+      <Animated.View
+        style={[styles.center, state.smallTitle]}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        <Text variant="label" weight={600} align="center" numberOfLines={1}>
+          {title}
+        </Text>
+      </Animated.View>
+      <View style={[styles.side, styles.trailing]}>{trailing}</View>
+    </View>
+  );
+}
+
+/**
+ * Screen scroll view with an iOS-style large title that shrinks away while a
+ * glass header bar with the small title fades in (prototype `.hdr`).
+ */
+export function LargeTitleScroll({
+  title,
+  leading,
+  trailing,
+  children,
+  contentContainerStyle,
+  ...rest
+}: LargeTitleScrollProps) {
+  const state = useLargeTitle();
   return (
     <View style={styles.root}>
       <Animated.ScrollView
         {...rest}
-        onScroll={onScroll}
+        onScroll={state.onScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={[{ paddingTop: top + 44 }, contentContainerStyle]}
+        contentContainerStyle={[{ paddingTop: state.top + 44 }, contentContainerStyle]}
       >
-        <Animated.View style={[styles.large, largeTitle]}>
-          <Text variant="title" accessibilityRole="header">
-            {title}
-          </Text>
-        </Animated.View>
+        <LargeTitle title={title} state={state} />
         {children}
       </Animated.ScrollView>
-      <View
-        style={[styles.header, { paddingTop: top, minHeight: top + 52 }]}
-        pointerEvents="box-none"
-      >
-        <Animated.View style={[StyleSheet.absoluteFill, barStyle]} pointerEvents="none">
-          <GlassView
-            level="bar"
-            fill={c['header-fill']}
-            style={[StyleSheet.absoluteFill, { boxShadow: c['header-shadow'] }]}
-          />
-        </Animated.View>
-        <View style={styles.side}>{leading}</View>
-        <Animated.View
-          style={[styles.center, smallTitle]}
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-        >
-          <Text variant="label" weight={600} align="center" numberOfLines={1}>
-            {title}
-          </Text>
-        </Animated.View>
-        <View style={[styles.side, styles.trailing]}>{trailing}</View>
-      </View>
+      <TitleBar title={title} leading={leading} trailing={trailing} state={state} />
+    </View>
+  );
+}
+
+export interface LargeTitleListProps<T> extends Omit<
+  FlatListProps<T>,
+  'onScroll' | 'ListHeaderComponent' | 'CellRendererComponent'
+> {
+  title: string;
+  /** Left of the title in the bar, usually a back IconButton. */
+  leading?: ReactNode;
+  /** Right of the title in the bar, usually icon buttons. */
+  trailing?: ReactNode;
+  /** Content between the large title and the first item. */
+  header?: ReactNode;
+}
+
+/**
+ * `LargeTitleScroll` for long screens: the same title and glass bar over a
+ * virtualised list, so rows far off screen are unmounted (and stop animating).
+ */
+export function LargeTitleList<T>({
+  title,
+  leading,
+  trailing,
+  header,
+  contentContainerStyle,
+  ...rest
+}: LargeTitleListProps<T>) {
+  const state = useLargeTitle();
+  return (
+    <View style={styles.root}>
+      <Animated.FlatList
+        {...rest}
+        onScroll={state.onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={[{ paddingTop: state.top + 44 }, contentContainerStyle]}
+        ListHeaderComponent={
+          <>
+            <LargeTitle title={title} state={state} />
+            {header}
+          </>
+        }
+      />
+      <TitleBar title={title} leading={leading} trailing={trailing} state={state} />
     </View>
   );
 }

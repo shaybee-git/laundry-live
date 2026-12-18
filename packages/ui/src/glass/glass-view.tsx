@@ -19,6 +19,12 @@ export interface GlassViewProps extends Omit<ViewProps, 'style'> {
   fill?: string;
   /** Fill used when blur is off (Android fallback, reduced quality). */
   fallbackFill?: string;
+  /**
+   * The surface moves with scrolling content (kit and docs samples). Android
+   * then uses the fill: re-blurring a moving surface every frame drops frames
+   * on mid-range phones. Fixed chrome (bars, sheets, docks) keeps its blur.
+   */
+  scrolls?: boolean;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 }
@@ -32,6 +38,7 @@ export function GlassView({
   level = 'card',
   fill,
   fallbackFill,
+  scrolls = false,
   style,
   children,
   ...rest
@@ -42,7 +49,7 @@ export function GlassView({
   const blur =
     quality !== 'reduced' &&
     platformSupportsBlur() &&
-    (Platform.OS === 'ios' || quality === 'full' || recipe.androidBlur);
+    (Platform.OS === 'ios' || quality === 'full' || (recipe.androidBlur && !scrolls));
 
   const flat = StyleSheet.flatten(style);
   const radius: Pick<ViewStyle, 'borderRadius'> = { borderRadius: flat?.borderRadius ?? 0 };

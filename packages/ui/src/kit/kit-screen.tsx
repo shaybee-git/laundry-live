@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { Button } from '../components/button';
 import { SegmentedControl } from '../components/segmented-control';
 import { Text } from '../components/text';
 import { Confetti } from '../motion/confetti';
-import { LargeTitleScroll } from '../navigation/large-title-scroll';
+import { LargeTitleList } from '../navigation/large-title-scroll';
 import { BottomSheet } from '../overlays/bottom-sheet';
 import { PushBanner } from '../overlays/push-banner';
 import { useToast } from '../overlays/toast';
@@ -14,6 +14,21 @@ import { KitCapture, KitComponents, KitPatterns } from './kit-components';
 import { KitBrand, KitColour, KitGlass, KitIcons, KitTypography } from './kit-foundations';
 import { KitCharts, KitMotion } from './kit-motion';
 import { KitRow, KitSection } from './kit-section';
+
+const SECTIONS = [
+  'brand',
+  'colour',
+  'typography',
+  'glass',
+  'components',
+  'overlays',
+  'patterns',
+  'capture',
+  'motion',
+  'charts',
+  'icons',
+] as const;
+type KitSectionId = (typeof SECTIONS)[number];
 
 /**
  * Every kit component on one screen, in the order of the prototype's "UI kit"
@@ -28,60 +43,78 @@ export function KitScreen() {
   const [push, setPush] = useState(false);
   const [party, setParty] = useState(0);
 
+  // One list row per section: rows far off screen unmount and stop animating,
+  // which keeps the long kit at 60 fps on mid-range Android.
+  const sections: Record<KitSectionId, ReactNode> = {
+    brand: <KitBrand />,
+    colour: <KitColour />,
+    typography: <KitTypography />,
+    glass: <KitGlass />,
+    components: <KitComponents />,
+    overlays: (
+      <KitSection title={t('kit.overlays')} lead={t('kit.overlaysLead')}>
+        <KitRow>
+          <Button
+            title={t('kit.openSheet')}
+            variant="secondary"
+            small
+            onPress={() => setSheet(true)}
+          />
+          <Button
+            title={t('kit.showToast')}
+            variant="secondary"
+            small
+            onPress={() => toast.show(t('kit.toast'))}
+          />
+          <Button
+            title={t('kit.showPush')}
+            variant="secondary"
+            small
+            onPress={() => {
+              setPush(true);
+              setTimeout(() => setPush(false), 3500);
+            }}
+          />
+        </KitRow>
+      </KitSection>
+    ),
+    patterns: <KitPatterns />,
+    capture: <KitCapture />,
+    motion: <KitMotion onPlaceOrder={() => setParty((n) => n + 1)} />,
+    charts: <KitCharts />,
+    icons: <KitIcons />,
+  };
+
   return (
     <View style={styles.root}>
-      <LargeTitleScroll title={t('kit.title')} contentContainerStyle={styles.content}>
-        <View style={styles.controls}>
-          <Text variant="caption" tone="muted">
-            {t('theme.title')}
-          </Text>
-          <SegmentedControl<ThemePreference>
-            accessibilityLabel={t('theme.title')}
-            value={preference}
-            onChange={setPreference}
-            options={[
-              { value: 'light', label: t('theme.light') },
-              { value: 'dark', label: t('theme.dark') },
-              { value: 'system', label: t('theme.system') },
-            ]}
-          />
-        </View>
-        <KitBrand />
-        <KitColour />
-        <KitTypography />
-        <KitGlass />
-        <KitComponents />
-        <KitSection title={t('kit.overlays')} lead={t('kit.overlaysLead')}>
-          <KitRow>
-            <Button
-              title={t('kit.openSheet')}
-              variant="secondary"
-              small
-              onPress={() => setSheet(true)}
+      <LargeTitleList
+        title={t('kit.title')}
+        data={SECTIONS}
+        keyExtractor={(section) => section}
+        renderItem={({ item }) => sections[item]}
+        header={
+          <View style={styles.controls}>
+            <Text variant="caption" tone="muted">
+              {t('theme.title')}
+            </Text>
+            <SegmentedControl<ThemePreference>
+              accessibilityLabel={t('theme.title')}
+              value={preference}
+              onChange={setPreference}
+              options={[
+                { value: 'light', label: t('theme.light') },
+                { value: 'dark', label: t('theme.dark') },
+                { value: 'system', label: t('theme.system') },
+              ]}
             />
-            <Button
-              title={t('kit.showToast')}
-              variant="secondary"
-              small
-              onPress={() => toast.show(t('kit.toast'))}
-            />
-            <Button
-              title={t('kit.showPush')}
-              variant="secondary"
-              small
-              onPress={() => {
-                setPush(true);
-                setTimeout(() => setPush(false), 3500);
-              }}
-            />
-          </KitRow>
-        </KitSection>
-        <KitPatterns />
-        <KitCapture />
-        <KitMotion onPlaceOrder={() => setParty((n) => n + 1)} />
-        <KitCharts />
-        <KitIcons />
-      </LargeTitleScroll>
+          </View>
+        }
+        contentContainerStyle={styles.content}
+        initialNumToRender={2}
+        maxToRenderPerBatch={1}
+        windowSize={3}
+        removeClippedSubviews
+      />
       {party > 0 ? <Confetti playKey={party} /> : null}
       <PushBanner
         visible={push}

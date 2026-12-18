@@ -137,6 +137,7 @@ export function KitGlass() {
       </GlassView>
       <GlassView
         level="sheet"
+        scrolls
         fill={c['sheet-fill']}
         style={[styles.glassSheet, { boxShadow: c['sheet-shadow'] }]}
       >

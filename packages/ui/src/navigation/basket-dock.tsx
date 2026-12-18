@@ -71,6 +71,7 @@ export function BasketDock({
     >
       <GlassView
         level="bar"
+        scrolls={inline}
         fill={c['dock-fill']}
         style={[styles.dock, { boxShadow: c['dock-shadow'] }]}
       >

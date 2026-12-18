@@ -50,6 +50,7 @@ export function PushBanner({ title, body, visible, onPress, inline = false }: Pu
       >
         <GlassView
           level="bar"
+          scrolls={inline}
           fill={c['push-fill']}
           style={[styles.banner, { boxShadow: c['push-shadow'] }]}
         >
