@@ -25,10 +25,21 @@ interface LocaleContextValue {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
+/**
+ * Languages the apps offer. Urdu is built (messages, font, right-to-left) but
+ * switched off until it launches with the Account screen's language switch
+ * (owner decision O7). Add 'ur' here to turn it on.
+ */
+export const ENABLED_LOCALES: readonly Locale[] = ['en'];
+
+const isEnabled = (value: unknown): value is Locale =>
+  isLocale(value) && ENABLED_LOCALES.includes(value);
+
 function initialLocale(): Locale {
   const stored = readPreference(PREFERENCE_KEYS.locale);
-  if (isLocale(stored)) return stored;
-  return matchLocale(getLocales().map((entry) => entry.languageTag));
+  if (isEnabled(stored)) return stored;
+  const device = matchLocale(getLocales().map((entry) => entry.languageTag));
+  return isEnabled(device) ? device : DEFAULT_LOCALE;
 }
 
 export interface LocaleProviderProps {
