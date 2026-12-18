@@ -55,6 +55,8 @@ export function useFormat() {
 
   return {
     money: (paisa: number) => formatPKR(paisa),
+    /** For count-up animations, whose in-between values are fractions of a paisa. */
+    countingMoney: (paisa: number) => formatPKR(Math.round(paisa)),
     phone: (e164: string) => formatPkMobile(e164, 'international'),
     pieces: (count: number) => t('app.pieces', { count }),
     day,

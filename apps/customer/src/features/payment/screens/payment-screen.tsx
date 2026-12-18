@@ -11,7 +11,7 @@ import {
 } from '@dhulai/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { LoadingBlocks } from '@/components/query-state';
 import { Screen } from '@/components/screen';
@@ -35,7 +35,9 @@ export function PaymentScreen() {
   const order = usePlaceOrder();
   const [chosen, setChosen] = useState<string | null>(null);
 
-  const list = methods.data ?? [];
+  // Each phone only offers its own wallet: Apple Pay on iOS, Google Pay on Android.
+  const hidden = Platform.OS === 'ios' ? 'google_pay' : 'apple_pay';
+  const list = (methods.data ?? []).filter((m) => m.kind !== hidden);
   const selected =
     list.find((m) => m.id === chosen) ?? list.find((m) => m.kind === 'card') ?? list[0];
   const totals = basket.data?.totals;
@@ -70,7 +72,7 @@ export function PaymentScreen() {
               </Text>
               <CountUp
                 value={totals?.total ?? 0}
-                format={f.money}
+                format={f.countingMoney}
                 weight={700}
                 style={styles.total}
                 tabular

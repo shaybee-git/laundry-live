@@ -133,7 +133,7 @@ export function WalletScreen() {
                 </Text>
                 <CountUp
                   value={data.balance}
-                  format={f.money}
+                  format={f.countingMoney}
                   weight={700}
                   tone="#FFFFFF"
                   style={styles.amount}

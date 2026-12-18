@@ -126,7 +126,13 @@ export function BasketScreen() {
           <Text weight={600} tone="muted">
             {t('basketScreen.total')}
           </Text>
-          <CountUp value={shownTotal} format={f.money} weight={700} style={styles.total} tabular />
+          <CountUp
+            value={shownTotal}
+            format={f.countingMoney}
+            weight={700}
+            style={styles.total}
+            tabular
+          />
         </View>
         {data.awaitingQuote ? (
           <Text variant="caption" tone="muted" align="center">
@@ -138,7 +144,13 @@ export function BasketScreen() {
           trailingIcon="chev"
           fullWidth
           disabled={data.awaitingQuote}
-          onPress={() => router.push(session.signedIn ? ROUTES.payment : ROUTES.signIn)}
+          onPress={() => {
+            // A slot and an address are needed before paying; send the customer to the missing one.
+            if (!session.signedIn) router.push(ROUTES.signIn);
+            else if (!data.pickup) router.push(ROUTES.slots);
+            else if (!data.addressId) router.push(ROUTES.address);
+            else router.push(ROUTES.payment);
+          }}
           testID="continue-to-payment"
         />
       </ScreenFooter>
@@ -218,7 +230,13 @@ export function BasketScreen() {
               <Text weight={700}>{address?.label ?? t('basketScreen.addressNone')}</Text>
               {address ? (
                 <Text variant="caption" tone="muted" numberOfLines={1}>
-                  {[address.house, address.street].filter(Boolean).join(', ')}
+                  {[
+                    address.street.includes(address.house) ? '' : address.house,
+                    address.street,
+                    address.area,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
                 </Text>
               ) : null}
             </View>
