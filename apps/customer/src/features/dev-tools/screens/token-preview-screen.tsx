@@ -5,6 +5,7 @@ import { env } from '@/lib/env';
 import { useTheme } from '@/providers/theme-provider';
 import { ColorSwatch } from '../components/color-swatch';
 import { KitLink } from '../components/kit-link';
+import { MockApiPanel } from '../components/mock-api-panel';
 import { StatusPills } from '../components/status-pills';
 import { ThemeSwitcher } from '../components/theme-switcher';
 import { TokenSection } from '../components/token-section';
@@ -42,6 +43,7 @@ export function TokenPreviewScreen() {
 
       <ThemeSwitcher />
       <KitLink />
+      <MockApiPanel />
 
       <TokenSection title="Brand">
         <View className="flex-row flex-wrap gap-3">

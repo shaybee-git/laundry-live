@@ -58,6 +58,30 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     'expo-localization',
     [
+      'expo-camera',
+      {
+        cameraPermission: 'Dhulai uses the camera to quote your laundry from a photo.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission: 'Dhulai uses your location to set your pickup address.',
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'Dhulai uses your photos to show us a custom piece or a problem with an order.',
+        cameraPermission:
+          'Dhulai uses the camera to photograph a custom piece or a problem with an order.',
+        microphonePermission: false,
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         image: './assets/images/splash-icon.png',

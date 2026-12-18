@@ -10,6 +10,7 @@ import { type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DataProvider } from './data-provider';
 import { NativeWindTheme } from './theme-provider';
 
 /**
@@ -21,18 +22,20 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <ThemeProvider>
-          <GlassProvider>
-            <GlassBackdrop />
-            <LocaleProvider>
-              <NativeWindTheme>
-                <ToastProvider>
-                  <FlyToBasketProvider>{children}</FlyToBasketProvider>
-                </ToastProvider>
-              </NativeWindTheme>
-            </LocaleProvider>
-          </GlassProvider>
-        </ThemeProvider>
+        <DataProvider>
+          <ThemeProvider>
+            <GlassProvider>
+              <GlassBackdrop />
+              <LocaleProvider>
+                <NativeWindTheme>
+                  <ToastProvider>
+                    <FlyToBasketProvider>{children}</FlyToBasketProvider>
+                  </ToastProvider>
+                </NativeWindTheme>
+              </LocaleProvider>
+            </GlassProvider>
+          </ThemeProvider>
+        </DataProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
