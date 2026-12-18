@@ -14,6 +14,8 @@ import { useTheme } from '../theme/theme-context';
 
 export interface LargeTitleScrollProps extends Omit<ScrollViewProps, 'onScroll' | 'children'> {
   title: string;
+  /** Small title in the bar when it differs from the large one ("Basket" / "Your basket"). */
+  barTitle?: string;
   /** Left of the title in the bar, usually a back IconButton. */
   leading?: ReactNode;
   /** Right of the title in the bar, usually icon buttons. */
@@ -104,6 +106,7 @@ function TitleBar({
  */
 export function LargeTitleScroll({
   title,
+  barTitle,
   leading,
   trailing,
   children,
@@ -122,7 +125,7 @@ export function LargeTitleScroll({
         <LargeTitle title={title} state={state} />
         {children}
       </Animated.ScrollView>
-      <TitleBar title={title} leading={leading} trailing={trailing} state={state} />
+      <TitleBar title={barTitle ?? title} leading={leading} trailing={trailing} state={state} />
     </View>
   );
 }
@@ -132,6 +135,8 @@ export interface LargeTitleListProps<T> extends Omit<
   'onScroll' | 'ListHeaderComponent' | 'CellRendererComponent'
 > {
   title: string;
+  /** Small title in the bar when it differs from the large one. */
+  barTitle?: string;
   /** Left of the title in the bar, usually a back IconButton. */
   leading?: ReactNode;
   /** Right of the title in the bar, usually icon buttons. */
@@ -146,6 +151,7 @@ export interface LargeTitleListProps<T> extends Omit<
  */
 export function LargeTitleList<T>({
   title,
+  barTitle,
   leading,
   trailing,
   header,
@@ -167,7 +173,7 @@ export function LargeTitleList<T>({
           </>
         }
       />
-      <TitleBar title={title} leading={leading} trailing={trailing} state={state} />
+      <TitleBar title={barTitle ?? title} leading={leading} trailing={trailing} state={state} />
     </View>
   );
 }

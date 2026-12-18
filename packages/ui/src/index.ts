@@ -42,6 +42,10 @@ export * from './navigation/large-title-scroll';
 export * from './overlays/bottom-sheet';
 export * from './overlays/push-banner';
 
+// Maps (stylised drawing until Google Maps in Phase 8)
+export * from './maps/map-drawing';
+export * from './maps/map-pin';
+
 // Icons and illustrations
 export * from './icons/icon';
 export * from './illustrations/brand-mark';
