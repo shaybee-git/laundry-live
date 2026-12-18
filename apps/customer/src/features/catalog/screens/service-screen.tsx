@@ -14,7 +14,7 @@ import {
 } from '@dhulai/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { PressableCard } from '@/components/pressable-card';
 import { QueryState } from '@/components/query-state';
@@ -107,8 +107,11 @@ export function ServiceScreen() {
                   </Text>
                 </View>
               ) : null}
-              <View
-                style={styles.chips}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.chipsScroll}
+                contentContainerStyle={styles.chips}
                 accessibilityRole="tablist"
                 accessibilityLabel={t('catalog.services')}
               >
@@ -121,7 +124,7 @@ export function ServiceScreen() {
                     onPress={() => setService(s.key)}
                   />
                 ))}
-              </View>
+              </ScrollView>
               {searching ? (
                 <TextField
                   label={t('catalog.search')}
@@ -194,7 +197,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: -8 },
-  chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  chipsScroll: { marginHorizontal: -20, flexGrow: 0 },
+  chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
   custom: {
     flexDirection: 'row',
     alignItems: 'center',

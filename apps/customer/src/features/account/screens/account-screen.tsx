@@ -91,19 +91,19 @@ function AppearanceRow() {
   const t = useTranslations();
   const { colors, preference, setPreference } = useTheme();
   return (
-    <View style={styles.inlineRow}>
-      <Icon name="moon" color={colors.primary} />
-      <Text weight={600} style={styles.flex}>
-        {t('theme.title')}
-      </Text>
-      <View style={styles.themeSeg}>
-        <SegmentedControl<ThemePreference>
-          accessibilityLabel={t('theme.title')}
-          value={preference}
-          onChange={setPreference}
-          options={THEME_PREFERENCES.map((p) => ({ value: p, label: t(`theme.${p}`) }))}
-        />
+    <View style={styles.themeRow}>
+      <View style={styles.inlineRow}>
+        <Icon name="moon" color={colors.primary} />
+        <Text weight={600} style={styles.flex}>
+          {t('theme.title')}
+        </Text>
       </View>
+      <SegmentedControl<ThemePreference>
+        accessibilityLabel={t('theme.title')}
+        value={preference}
+        onChange={setPreference}
+        options={THEME_PREFERENCES.map((p) => ({ value: p, label: t(`theme.${p}`) }))}
+      />
     </View>
   );
 }
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   stat: { flex: 1, paddingVertical: 12, paddingHorizontal: 14 },
   group: { paddingVertical: 4, paddingHorizontal: 16 },
   inlineRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  themeSeg: { width: 190 },
+  themeRow: { paddingBottom: 14 },
   hr: { height: 1 },
   guest: { gap: 8 },
 });

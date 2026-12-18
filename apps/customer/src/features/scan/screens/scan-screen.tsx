@@ -12,8 +12,9 @@ import {
 } from '@dhulai/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -112,6 +113,11 @@ export function ScanScreen() {
   const service = catalog.data?.services.find((s) => s.key === SERVICE)?.title ?? '';
   const canAdd = ready && rows.every((r) => r.item) && basket.data !== undefined;
 
+  const allowCamera = () => {
+    if (permission?.canAskAgain === false) void Linking.openSettings();
+    else void requestPermission();
+  };
+
   const addAll = async () => {
     if (!canAdd) return;
     setAdding(true);
@@ -140,6 +146,7 @@ export function ScanScreen() {
 
   return (
     <View style={styles.root}>
+      <StatusBar style="light" />
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <IconButton
           icon="back"
@@ -150,13 +157,21 @@ export function ScanScreen() {
         <Text weight={700} style={styles.title}>
           {t('scan.title')}
         </Text>
-        <IconButton
-          icon="bolt"
-          color="#fff"
-          accessibilityLabel={t('scan.flash')}
-          disabled={!cameraOn}
-          onPress={() => setTorch((on) => !on)}
-        />
+        {cameraOn ? (
+          <IconButton
+            icon="bolt"
+            color="#fff"
+            accessibilityLabel={t('scan.flash')}
+            onPress={() => setTorch((on) => !on)}
+          />
+        ) : (
+          <IconButton
+            icon="camera"
+            color="#fff"
+            accessibilityLabel={t('scan.allowCamera')}
+            onPress={allowCamera}
+          />
+        )}
       </View>
 
       <View style={[styles.viewfinder, { height: VIEWFINDER_HEIGHT }]}>
@@ -196,21 +211,6 @@ export function ScanScreen() {
             </View>
           </Animated.View>
         ))}
-        {!cameraOn ? (
-          <View style={styles.cameraHint}>
-            <Text variant="caption" style={styles.hintText}>
-              {t('scan.noCamera')}
-            </Text>
-            {permission?.canAskAgain !== false ? (
-              <Button
-                small
-                variant="secondary"
-                title={t('scan.allowCamera')}
-                onPress={() => void requestPermission()}
-              />
-            ) : null}
-          </View>
-        ) : null}
       </View>
 
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
@@ -247,7 +247,7 @@ export function ScanScreen() {
           </View>
         ))}
         <Text variant="caption" tone={MUTED}>
-          {t('scan.simulated')}
+          {cameraOn ? t('scan.simulated') : t('scan.noCamera')}
         </Text>
         <Button
           title={t('scan.addAll')}
@@ -323,15 +323,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   tagText: { color: '#fff', fontSize: 12 },
-  cameraHint: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 18,
-    alignItems: 'center',
-    gap: 8,
-  },
-  hintText: { color: 'rgba(255,255,255,0.8)', textAlign: 'center' },
   sheet: {
     position: 'absolute',
     left: 0,
