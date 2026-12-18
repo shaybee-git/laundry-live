@@ -1,8 +1,10 @@
-import type { Messages } from './en';
+import type { PartialMessages } from './en';
 
 /**
  * Urdu strings (right-to-left). Drafted by the engineering team; a native
- * reviewer still has to check them (docs/DECISIONS.md, open item).
+ * reviewer still has to check them (docs/DECISIONS.md, open item). Urdu is on
+ * hold, so this file only covers the Phase 2 strings; missing keys fall back
+ * to English (see `withFallback` in locales.ts).
  * Order numbers, prices and brand names stay in Latin digits and script.
  */
 export const ur = {
@@ -181,4 +183,4 @@ export const ur = {
     funnelCheckout: 'چیک آؤٹ',
     funnelPaid: 'ادائیگی ہو گئی',
   },
-} as const satisfies Messages;
+} as const satisfies PartialMessages;

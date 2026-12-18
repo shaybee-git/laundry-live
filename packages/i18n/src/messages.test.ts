@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from 'use-intl';
-import { LOCALES, MESSAGES, directionOf, matchLocale } from './locales';
+import { LOCALES, MESSAGES, URDU_TRANSLATIONS, directionOf, matchLocale } from './locales';
 
 type Tree = { readonly [key: string]: string | Tree };
 
@@ -32,19 +32,24 @@ function argumentsOf(message: string): string[] {
 
 describe('messages', () => {
   const english = new Map(flatten(MESSAGES.en));
-  const urdu = new Map(flatten(MESSAGES.ur));
+  const urdu = new Map(flatten(URDU_TRANSLATIONS));
 
-  it('Urdu has exactly the English keys', () => {
-    expect([...urdu.keys()].sort()).toEqual([...english.keys()].sort());
+  // Urdu is on hold (O7): it may lag behind English, but never invent keys.
+  it('Urdu only uses English keys', () => {
+    expect([...urdu.keys()].filter((key) => !english.has(key))).toEqual([]);
   });
 
-  it('every message keeps the same ICU arguments', () => {
-    for (const [key, text] of english) {
-      expect({ key, args: argumentsOf(urdu.get(key) ?? '') }).toEqual({
+  it('every Urdu message keeps the English ICU arguments', () => {
+    for (const [key, text] of urdu) {
+      expect({ key, args: argumentsOf(text) }).toEqual({
         key,
-        args: argumentsOf(text),
+        args: argumentsOf(english.get(key) ?? ''),
       });
     }
+  });
+
+  it('a missing Urdu key shows the English text', () => {
+    expect(flatten(MESSAGES.ur).length).toBe(english.size);
   });
 
   it.each(LOCALES)('%s messages all compile and format', (locale) => {

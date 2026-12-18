@@ -1,4 +1,4 @@
-import { en, type Messages } from './messages/en';
+import { en, type Messages, type PartialMessages } from './messages/en';
 import { ur } from './messages/ur';
 
 export const LOCALES = ['en', 'ur'] as const;
@@ -9,7 +9,26 @@ export const DEFAULT_LOCALE: Locale = 'en';
 /** Every Dhulai date and time is shown in Pakistan time. */
 export const TIME_ZONE = 'Asia/Karachi';
 
-export const MESSAGES: Readonly<Record<Locale, Messages>> = { en, ur };
+type Tree = { readonly [key: string]: string | Tree | undefined };
+
+/** Fills every key a translation is missing with the English text. */
+function withFallback(base: Messages, partial: PartialMessages): Messages {
+  const merge = (from: Tree, over: Tree | undefined): Tree =>
+    Object.fromEntries(
+      Object.entries(from).map(([key, value]): [string, string | Tree] => {
+        const own = over?.[key];
+        if (typeof value === 'string') return [key, typeof own === 'string' ? own : value];
+        return [key, merge(value ?? {}, typeof own === 'object' ? own : undefined)];
+      }),
+    );
+  // The merge walks the English tree, so the result has exactly its shape.
+  return merge(base, partial) as unknown as Messages;
+}
+
+export const MESSAGES: Readonly<Record<Locale, Messages>> = { en, ur: withFallback(en, ur) };
+
+/** The Urdu strings as written, without the English fallback (for tests). */
+export const URDU_TRANSLATIONS: PartialMessages = ur;
 
 const RTL_LOCALES: ReadonlySet<Locale> = new Set<Locale>(['ur']);
 

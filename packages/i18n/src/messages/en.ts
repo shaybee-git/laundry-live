@@ -184,3 +184,11 @@ export const en = {
 /** Shape every locale must follow (keys only; values are strings). */
 type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
 export type Messages = Widen<typeof en>;
+
+/**
+ * A translation that may lag behind English. Urdu is on hold (owner decision
+ * O7, docs/DECISIONS.md): new screens add English only, and any missing key
+ * shows the English text until the translation is written.
+ */
+type Partially<T> = { readonly [K in keyof T]?: T[K] extends string ? string : Partially<T[K]> };
+export type PartialMessages = Partially<Messages>;
