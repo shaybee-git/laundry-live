@@ -104,6 +104,17 @@ export const en = {
   },
   kit: {
     title: 'UI kit',
+    brand: 'Brand',
+    glassCard: 'Card',
+    glassCardBody: 'Blur, white fill, light rim, bright top edge',
+    glassSheet: 'Sheet',
+    glassSheetBody: 'Stronger blur and fill for content on top',
+    patterns: 'Patterns',
+    patternsLead: 'Lists, timelines, codes, empty and loading states.',
+    capture: 'Identity capture',
+    captureLead: 'Selfie, CNIC and scan frames for rider sign-up.',
+    overlays: 'Sheets and notices',
+    overlaysLead: 'Glass sheet, toast and push banner over the screen.',
     intro:
       'Modern Tech brand system for the customer, rider and admin apps and the website. Glass surfaces over an ice blue field, electric blue actions, navy type.',
     colour: 'Colour',
