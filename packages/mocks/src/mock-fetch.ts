@@ -1,3 +1,4 @@
+import './runtime-shims';
 import { getResponse } from 'msw';
 import { handlers } from './handlers';
 import { apiError } from './lib/http';
