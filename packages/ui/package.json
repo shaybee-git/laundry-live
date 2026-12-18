@@ -20,6 +20,7 @@
   "dependencies": {
     "@dhulai/i18n": "workspace:*",
     "@dhulai/tokens": "workspace:*",
+    "@formatjs/intl-pluralrules": "7.2.1",
     "use-intl": "4.16.2"
   },
   "peerDependencies": {

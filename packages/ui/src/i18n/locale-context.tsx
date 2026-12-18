@@ -1,3 +1,4 @@
+import './intl-polyfills';
 import {
   DEFAULT_LOCALE,
   FORMATS,

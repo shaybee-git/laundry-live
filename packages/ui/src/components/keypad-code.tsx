@@ -90,7 +90,7 @@ export function KeypadCode({
       <View style={styles.keys}>
         {KEYS.map((key, i) =>
           key === '' ? (
-            <View key={i} style={styles.key} />
+            <View key={`blank-${i}`} style={styles.key} />
           ) : (
             <Pressable
               key={key}
