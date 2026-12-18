@@ -7,6 +7,8 @@ export {
 } from './components';
 export type { ComponentTokenKey, ComponentTokens } from './components';
 export { buildThemeCss } from './css';
+export { DIRECTIONAL_ICONS, ICONS, ICON_NAMES, ICON_STROKE_WIDTH, ICON_VIEWBOX } from './icons';
+export type { IconName, IconShape } from './icons';
 export { GLASS, SHADOWS } from './effects';
 export { MOTION } from './motion';
 export { MIN_TOUCH_TARGET, RADIUS, SCREEN_GUTTER, SPACING_UNIT, space } from './shape';
