@@ -8,18 +8,16 @@ charts, icons and illustrations, matching `design/prototype/index.html`.
 Wrap the app once (see `apps/*/src/providers/app-providers.tsx`):
 
 ```tsx
+// ThemeProvider: light / dark / system, saved on the device.
+// GlassProvider: blur quality, 'auto' | 'full' | 'reduced'.
+// GlassBackdrop: the ice-blue or navy field with drifting light.
+// LocaleProvider: English or Urdu; Urdu mirrors the layout.
 <GestureHandlerRootView style={{ flex: 1 }}>
   <SafeAreaProvider>
     <ThemeProvider>
-      {' '}
-      {/* light / dark / system, saved on the device */}
       <GlassProvider>
-        {' '}
-        {/* blur quality: 'auto' | 'full' | 'reduced' */}
-        <GlassBackdrop /> {/* ice-blue or navy field with drifting light */}
+        <GlassBackdrop />
         <LocaleProvider>
-          {' '}
-          {/* English or Urdu; Urdu mirrors the layout */}
           <ToastProvider>
             <FlyToBasketProvider>{children}</FlyToBasketProvider>
           </ToastProvider>
