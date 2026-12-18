@@ -1,4 +1,5 @@
 import { BRAND, STATUS } from './colors';
+import { componentCssVariables } from './components';
 import { RADIUS, SCREEN_GUTTER } from './shape';
 import { MOTION } from './motion';
 import { SEMANTIC_COLOR_KEYS, cssVarName, themeCssVariables } from './themes';
@@ -49,12 +50,12 @@ export function buildThemeCss(): string {
   return `/* Generated from packages/tokens/src. Do not edit: run \`pnpm --filter @dhulai/tokens generate\`. */
 
 :root {
-${declarations(themeCssVariables('light'))}
+${declarations({ ...themeCssVariables('light'), ...componentCssVariables('light') })}
   color-scheme: light;
 }
 
 .dark {
-${declarations(themeCssVariables('dark'))}
+${declarations({ ...themeCssVariables('dark'), ...componentCssVariables('dark') })}
   color-scheme: dark;
 }
 

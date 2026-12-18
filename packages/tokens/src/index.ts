@@ -1,4 +1,11 @@
 export { AMBIENT_BLOBS, BRAND, GRADIENTS, STATUS } from './colors';
+export {
+  COMPONENT_TOKENS,
+  COMPONENT_TOKEN_KEYS,
+  componentCssVarName,
+  componentCssVariables,
+} from './components';
+export type { ComponentTokenKey, ComponentTokens } from './components';
 export { buildThemeCss } from './css';
 export { GLASS, SHADOWS } from './effects';
 export { MOTION } from './motion';
