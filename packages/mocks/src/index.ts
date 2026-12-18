@@ -5,3 +5,5 @@ export { DEFAULT_MOCK_OPTIONS, getMockOptions, mockFetch, setMockOptions } from 
 export type { MockOptions } from './mock-fetch';
 export { MOCK_ORIGIN, MOCK_SESSION } from './lib/http';
 export { resetMockState } from './db/store';
+/** The code the mock SMS "sends"; the app types it in for you, like SMS auto-fill. */
+export { MOCK_OTP } from './db/seed';
