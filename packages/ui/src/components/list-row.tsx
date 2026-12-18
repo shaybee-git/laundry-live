@@ -29,7 +29,7 @@ export function ListRow({ title, icon, value, trailing, onPress, testID }: ListR
         {title}
       </Text>
       {value ? (
-        <Text variant="caption" weight={400} tone="muted" numberOfLines={1}>
+        <Text variant="caption" weight={400} tone="muted" numberOfLines={1} style={styles.value}>
           {value}
         </Text>
       ) : null}
@@ -85,6 +85,7 @@ const styles = StyleSheet.create({
   group: { paddingVertical: 4, paddingHorizontal: 16 },
   row: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { flex: 1 },
+  value: { flexShrink: 1, maxWidth: '45%' },
   pressed: { opacity: 0.6 },
   divider: { height: 1 },
 });
