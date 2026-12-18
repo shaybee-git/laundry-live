@@ -92,6 +92,9 @@ export const ur = {
     cnicFront: 'شناختی کارڈ سامنے',
     cnicBack: 'شناختی کارڈ پیچھے',
     cnicHint: 'کارڈ کو فریم کے اندر رکھیں',
+    tapSelfie: 'سیلفی لینے کے لیے ٹیپ کریں',
+    add: '{side} شامل کریں',
+    added: '{side} شامل ہو گیا',
   },
   empty: {
     ordersTitle: 'ابھی کوئی آرڈر نہیں',

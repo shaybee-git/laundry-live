@@ -91,6 +91,9 @@ export const en = {
     cnicFront: 'CNIC front',
     cnicBack: 'CNIC back',
     cnicHint: 'Fit the card inside the frame',
+    tapSelfie: 'Tap to take selfie',
+    add: 'Add {side}',
+    added: '{side} added',
   },
   empty: {
     ordersTitle: 'No orders yet',
