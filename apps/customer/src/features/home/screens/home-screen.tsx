@@ -43,7 +43,8 @@ let pushShown = false;
 function RiderNearPush() {
   const t = useTranslations();
   const active = useOrders('active');
-  const order = active.data?.items.find((o) => o.etaMinutes !== null);
+  // Only while the rider is still on the way; once there, tracking shows its own banner.
+  const order = active.data?.items.find((o) => o.etaMinutes !== null && o.etaMinutes > 0);
   const detail = useOrder(order?.id ?? '');
   const [visible, setVisible] = useState(false);
   const rider = detail.data?.rider?.name;
@@ -164,7 +165,10 @@ function LiveOrder() {
   const active = useOrders('active');
   const order = active.data?.items.find((o) => o.etaMinutes !== null);
   if (!order || order.etaMinutes === null) return null;
-  const title = t('tracking.arrivingIn', { minutes: order.etaMinutes });
+  const title =
+    order.etaMinutes === 0
+      ? t('tracking.arrived')
+      : t('tracking.arrivingIn', { minutes: order.etaMinutes });
   return (
     <PressableCard
       onPress={() => router.push(ROUTES.track(order.id))}

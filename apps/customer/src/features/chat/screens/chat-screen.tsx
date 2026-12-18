@@ -75,7 +75,9 @@ export function ChatScreen() {
             <Text weight={700}>{thread?.rider.name ?? ' '}</Text>
             {thread?.etaMinutes != null ? (
               <Text variant="caption" tone={colors['success-fg']}>
-                {t('chat.status', { minutes: thread.etaMinutes })}
+                {thread.etaMinutes === 0
+                  ? t('tracking.arrived')
+                  : t('chat.status', { minutes: thread.etaMinutes })}
               </Text>
             ) : null}
           </View>

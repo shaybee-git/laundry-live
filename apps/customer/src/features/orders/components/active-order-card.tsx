@@ -15,7 +15,12 @@ export function ActiveOrderCard({ order }: { order: OrderSummary }) {
   const live = order.etaMinutes !== null;
   const status = t(`orderStatus.${order.status}`);
   const detail = live
-    ? t('ordersScreen.arriving', { minutes: order.etaMinutes ?? 0, pieces: f.pieces(order.pieces) })
+    ? order.etaMinutes === 0
+      ? `${t('tracking.arrived')} · ${f.pieces(order.pieces)}`
+      : t('ordersScreen.arriving', {
+          minutes: order.etaMinutes ?? 0,
+          pieces: f.pieces(order.pieces),
+        })
     : isAwaitingPickup(order.status)
       ? t('ordersScreen.pickupWhen', {
           when: f.dayWindow(order.pickup),
