@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
 import { Inter, Noto_Nastaliq_Urdu, Outfit } from 'next/font/google';
 import { env } from '@/lib/env';
 import { ThemeProvider } from '@/providers/theme-provider';
@@ -36,7 +37,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <ThemeScript />
       </head>
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <NextIntlClientProvider>
+          <ThemeProvider>{children}</ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
