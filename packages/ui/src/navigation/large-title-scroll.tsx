@@ -16,6 +16,8 @@ export interface LargeTitleScrollProps extends Omit<ScrollViewProps, 'onScroll' 
   title: string;
   /** Small title in the bar when it differs from the large one ("Basket" / "Your basket"). */
   barTitle?: string;
+  /** Content above the large title (a logo, a greeting), padded like the title. */
+  above?: ReactNode;
   /** Left of the title in the bar, usually a back IconButton. */
   leading?: ReactNode;
   /** Right of the title in the bar, usually icon buttons. */
@@ -107,6 +109,7 @@ function TitleBar({
 export function LargeTitleScroll({
   title,
   barTitle,
+  above,
   leading,
   trailing,
   children,
@@ -122,6 +125,7 @@ export function LargeTitleScroll({
         scrollEventThrottle={16}
         contentContainerStyle={[{ paddingTop: state.top + 44 }, contentContainerStyle]}
       >
+        {above ? <View style={styles.above}>{above}</View> : null}
         <LargeTitle title={title} state={state} />
         {children}
       </Animated.ScrollView>
@@ -194,4 +198,5 @@ const styles = StyleSheet.create({
   trailing: { justifyContent: 'flex-end' },
   center: { flex: 1, paddingHorizontal: 8 },
   large: { paddingHorizontal: 20, paddingBottom: 12, transformOrigin: 'left' },
+  above: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
 });

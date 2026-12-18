@@ -11,6 +11,8 @@ export interface IconButtonProps {
   /** Required: icon-only buttons need a spoken label. */
   accessibilityLabel: string;
   onPress?: () => void;
+  /** For a second action, like the basket's long-press to clear. */
+  onLongPress?: () => void;
   /** No glass, just the icon (e.g. inside a coloured card). */
   flat?: boolean;
   /** Small red count in the corner. */
@@ -26,6 +28,7 @@ export function IconButton({
   icon,
   accessibilityLabel,
   onPress,
+  onLongPress,
   flat = false,
   badge,
   color,
@@ -38,6 +41,7 @@ export function IconButton({
     <PressableScale
       testID={testID}
       onPress={onPress}
+      onLongPress={onLongPress}
       disabled={disabled}
       pressedScale={0.92}
       accessibilityRole="button"
