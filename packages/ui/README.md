@@ -28,7 +28,7 @@ Wrap the app once (see `apps/*/src/providers/app-providers.tsx`):
 </GestureHandlerRootView>
 ```
 
-`KitScreen` shows every component with live theme and language switches; each
+`KitScreen` shows every component with a live theme switch; each
 app mounts it at `/kit`.
 
 ## What is in it

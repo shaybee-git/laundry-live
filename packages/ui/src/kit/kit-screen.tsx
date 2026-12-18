@@ -1,11 +1,9 @@
-import { type Locale } from '@dhulai/i18n';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { Button } from '../components/button';
 import { SegmentedControl } from '../components/segmented-control';
 import { Text } from '../components/text';
-import { useLocale } from '../i18n/locale-context';
 import { Confetti } from '../motion/confetti';
 import { LargeTitleScroll } from '../navigation/large-title-scroll';
 import { BottomSheet } from '../overlays/bottom-sheet';
@@ -19,12 +17,12 @@ import { KitRow, KitSection } from './kit-section';
 
 /**
  * Every kit component on one screen, in the order of the prototype's "UI kit"
- * tab, with live theme and language switches. Mounted at /kit in each app.
+ * tab, with a live theme switch. Mounted at /kit in each app. The language
+ * follows the phone; the language switch lives on each app's Account screen.
  */
 export function KitScreen() {
   const t = useTranslations();
   const { preference, setPreference } = useTheme();
-  const { locale, setLocale } = useLocale();
   const toast = useToast();
   const [sheet, setSheet] = useState(false);
   const [push, setPush] = useState(false);
@@ -45,18 +43,6 @@ export function KitScreen() {
               { value: 'light', label: t('theme.light') },
               { value: 'dark', label: t('theme.dark') },
               { value: 'system', label: t('theme.system') },
-            ]}
-          />
-          <Text variant="caption" tone="muted">
-            {t('language.title')}
-          </Text>
-          <SegmentedControl<Locale>
-            accessibilityLabel={t('language.title')}
-            value={locale}
-            onChange={setLocale}
-            options={[
-              { value: 'en', label: t('language.en') },
-              { value: 'ur', label: t('language.ur') },
             ]}
           />
         </View>
