@@ -1,5 +1,5 @@
 import { type ApiTransport, createApiClient } from '@dhulai/api-client';
-import { MOCK_ORIGIN, MOCK_SESSION, mockFetch } from '@dhulai/mocks';
+import { MOCK_ORIGIN, MOCK_OTP, MOCK_SESSION, mockFetch } from '@dhulai/mocks';
 import { endSession, getSession } from '@/lib/session';
 import { env } from './env';
 
@@ -24,3 +24,10 @@ const transport: ApiTransport = env.useMocks
     };
 
 export const api = createApiClient(transport);
+
+/**
+ * With the mock API there is no SMS, so the verify screen types this code in
+ * the way SMS auto-fill would. Null with the real API: the code only ever
+ * arrives by SMS.
+ */
+export const simulatedSmsCode: string | null = env.useMocks ? MOCK_OTP : null;

@@ -34,7 +34,15 @@ export default function RootLayout() {
         {/* Transparent so the glass backdrop shows through. */}
         <Stack
           screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}
-        />
+        >
+          <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+          <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen
+            name="order-placed/[id]"
+            options={{ animation: 'fade', gestureEnabled: false }}
+          />
+          <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
+        </Stack>
       </ThemeProvider>
     </AppProviders>
   );
