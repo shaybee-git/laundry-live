@@ -1,0 +1,68 @@
+// Public API of @dhulai/ui-web. Anything not exported here is internal.
+// Names and props match @dhulai/ui (mobile), so screens read the same on both.
+
+// Types every `t('…')` call against the English message keys.
+import type {} from './i18n/use-intl';
+
+export { cn } from './lib/cn';
+
+// Glass and providers
+export * from './glass/glass-backdrop';
+export * from './overlays/toast';
+export * from './motion/fly-to-basket';
+
+// Components
+export * from './components/text';
+export * from './components/button';
+export * from './components/icon-button';
+export * from './components/chip';
+export * from './components/status-pill';
+export * from './components/segmented-control';
+export * from './components/toggle';
+export * from './components/radio';
+export * from './components/quantity-stepper';
+export * from './components/text-field';
+export * from './components/otp-input';
+export * from './components/card';
+export * from './components/list-row';
+export * from './components/progress-bar';
+export * from './components/avatar';
+export * from './components/empty-state';
+export * from './components/skeleton';
+export * from './components/timeline';
+export * from './components/rider-marker';
+export * from './components/keypad-code';
+export * from './components/slide-to-confirm';
+export * from './components/capture';
+
+// Navigation and overlays
+export * from './navigation/tab-bar';
+export * from './navigation/basket-dock';
+export * from './overlays/bottom-sheet';
+export * from './overlays/push-banner';
+
+// Icons and illustrations
+export * from './icons/icon';
+export * from './illustrations/brand-mark';
+export * from './illustrations/shirt-orbit';
+export * from './illustrations/towels';
+export * from './illustrations/cnic-card';
+
+// Motion
+export * from './motion/timing';
+export * from './motion/count-up';
+export * from './motion/check-draw';
+export * from './motion/confetti';
+export * from './motion/route-line';
+
+// Charts
+export * from './charts/chart-colors';
+export * from './charts/line-chart';
+export * from './charts/bar-chart';
+export * from './charts/donut-chart';
+export * from './charts/gradient-bar';
+export * from './charts/hbar-chart';
+export * from './charts/funnel-chart';
+
+// Kit
+export * from './kit/kit-page';

@@ -1,0 +1,79 @@
+/*
+ * Dhulai web kit styles. Import after Tailwind and the web preset:
+ *   @import 'tailwindcss';
+ *   @import '@dhulai/config/tailwind/web-preset.css';
+ *   @import '@dhulai/ui-web/styles.css';
+ */
+@source './';
+
+/* Glass levels from the recipe: blur and saturation per surface. */
+@utility glass-control {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+@utility glass-card {
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+}
+@utility glass-bar {
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+}
+@utility glass-sheet {
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+}
+
+@theme {
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --animate-dh-sheen: dh-sheen 3.6s 1.2s ease-in-out infinite;
+  --animate-dh-blink: dh-blink 1.2s infinite;
+  --animate-dh-drift: dh-drift 16s ease-in-out infinite alternate;
+  --animate-dh-shimmer: dh-shimmer 1.4s ease-in-out infinite;
+  --animate-dh-ping: dh-ping 1.8s ease-out infinite;
+
+  @keyframes dh-sheen {
+    from {
+      transform: translateX(-120%);
+    }
+    40%,
+    to {
+      transform: translateX(120%);
+    }
+  }
+  @keyframes dh-blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  @keyframes dh-drift {
+    to {
+      transform: translate(-40px, 50px) scale(1.15);
+    }
+  }
+  @keyframes dh-shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes dh-ping {
+    from {
+      transform: scale(0.5);
+      opacity: 1;
+    }
+    to {
+      transform: scale(1.4);
+      opacity: 0;
+    }
+  }
+}
+
+/* Reduce Motion: stop every looping kit animation. */
+@media (prefers-reduced-motion: reduce) {
+  .motion-loop {
+    animation: none !important;
+  }
+}
