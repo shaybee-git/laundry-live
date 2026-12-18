@@ -1,9 +1,20 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/tokens" },
-    { "path": "packages/config" },
-    { "path": "packages/contracts" },
-    { "path": "packages/utils" }
+    {
+      "path": "packages/tokens"
+    },
+    {
+      "path": "packages/config"
+    },
+    {
+      "path": "packages/contracts"
+    },
+    {
+      "path": "packages/utils"
+    },
+    {
+      "path": "packages/i18n"
+    }
   ]
 }
