@@ -219,7 +219,7 @@ export const en = {
     invalidPhone: 'Enter a Pakistani mobile number, like 300 123 4567',
     verifyTitle: 'Verify',
     enterCode: 'Enter the {length}-digit code',
-    sentTo: 'Sent by SMS to {phone}',
+    sentTo: 'Sent by SMS to <b>{phone}</b>',
     verified: 'Code verified',
     didntGetIt: 'Didn’t get it?',
     resendIn: 'Resend in {time}',
@@ -304,6 +304,7 @@ export const en = {
     customTitle: 'Can’t find your item?',
     customBody: 'Add a custom piece with photos, we quote it',
     services: 'Service',
+    noResults: 'No items match your search',
   },
   custom: {
     title: 'Custom piece',
@@ -636,6 +637,10 @@ export const en = {
     signedOut: 'Signed out',
     guestTitle: 'You’re browsing as a guest',
     guestBody: 'Sign in to book pickups, pay and track orders.',
+    devTools: 'Developer tools',
+    name: 'Your name',
+    saveName: 'Save',
+    nameSaved: 'Name saved',
   },
   walletScreen: {
     title: 'Wallet',
@@ -685,6 +690,7 @@ export const en = {
     chatToast: 'Connecting you to support…',
     call: 'Call support',
     callBody: '9 am – 11 pm',
+    callSoon: 'Support calls open with the live app. Chat with us for now.',
   },
   errors: {
     generic: 'Something went wrong. Try again.',
