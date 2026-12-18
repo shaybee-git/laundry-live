@@ -141,16 +141,18 @@ export function TrackingScreen() {
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
             <RouteLine points={route} width={MAP_W} height={MAP_H} strokeWidth={7} />
             {travelled.length > 1 ? (
-              <RouteLine
-                points={travelled}
-                width={MAP_W}
-                height={MAP_H}
-                strokeWidth={7}
-                color="#9DB8FF"
-              />
+              <View style={StyleSheet.absoluteFill}>
+                <RouteLine
+                  points={travelled}
+                  width={MAP_W}
+                  height={MAP_H}
+                  strokeWidth={7}
+                  color="#9DB8FF"
+                />
+              </View>
             ) : null}
             {home ? (
-              <View style={[styles.at, { left: home[0] - 23, top: home[1] - 46 }]}>
+              <View style={[styles.at, { left: home[0], top: home[1] }]}>
                 <MapPin icon="home" fill="#9DB8FF" ink="#172554" />
               </View>
             ) : null}

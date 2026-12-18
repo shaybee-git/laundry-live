@@ -41,11 +41,13 @@ function MapArt() {
       <View style={styles.mapScale}>
         <MapDrawing />
       </View>
-      <RouteLine points={SLIDE_ROUTE} width={280} height={220} strokeWidth={6} />
+      <View style={StyleSheet.absoluteFill}>
+        <RouteLine points={SLIDE_ROUTE} width={280} height={220} strokeWidth={6} />
+      </View>
       <View style={[styles.at, { left: 150 - 42, top: 80 - 42 }]}>
         <RiderMarker />
       </View>
-      <View style={[styles.at, { left: 232 - 23, top: 46 - 46 }]}>
+      <View style={[styles.at, { left: 232, top: 46 }]}>
         <MapPin icon="home" fill="#9DB8FF" ink="#172554" />
       </View>
     </View>

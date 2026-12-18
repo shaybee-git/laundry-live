@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8EEF8',
   },
   pinSpot: { position: 'absolute', left: '50%', top: '42%', width: 0, height: 0 },
-  pin: { position: 'absolute', left: -23, top: -46 },
+  pin: { position: 'absolute', left: 0, top: 0 },
   shadow: {
     position: 'absolute',
     left: -6,
