@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTranslations } from 'use-intl';
 import { Icon } from '../icons/icon';
+import { PressableDim } from '../motion/pressable-dim';
 import { selectionHaptic } from '../motion/haptics';
 import { PressableScale } from '../motion/pressable-scale';
 import { TIMING } from '../motion/timing';
@@ -102,15 +103,16 @@ export function QuantityStepper({
       }}
       style={[styles.stepper, { backgroundImage: c['primary-gradient'] }]}
     >
-      <Pressable
+      <PressableDim
         accessibilityLabel={t('basket.decrease', { item: itemName })}
         accessibilityRole="button"
         hitSlop={5}
         onPress={() => change(count - 1)}
-        style={({ pressed }) => [styles.step, pressed && styles.pressed]}
+        style={styles.step}
+        pressedStyle={styles.pressed}
       >
         <Icon name="minus" size="s" color="#FFFFFF" />
-      </Pressable>
+      </PressableDim>
       <Animated.View style={countStyle}>
         <Text
           variant="label"
@@ -123,16 +125,17 @@ export function QuantityStepper({
           {String(count)}
         </Text>
       </Animated.View>
-      <Pressable
+      <PressableDim
         accessibilityLabel={t('basket.increase', { item: itemName })}
         accessibilityRole="button"
         hitSlop={5}
         disabled={count >= max}
         onPress={() => change(count + 1)}
-        style={({ pressed }) => [styles.step, pressed && styles.pressed]}
+        style={styles.step}
+        pressedStyle={styles.pressed}
       >
         <Icon name="plus" size="s" color="#FFFFFF" />
-      </Pressable>
+      </PressableDim>
     </Animated.View>
   );
 }

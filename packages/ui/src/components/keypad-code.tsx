@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTranslations } from 'use-intl';
 import { Icon } from '../icons/icon';
+import { PressableDim } from '../motion/pressable-dim';
 import { selectionHaptic } from '../motion/haptics';
 import { useTheme } from '../theme/theme-context';
 import { Text } from './text';
@@ -92,7 +93,7 @@ export function KeypadCode({
           key === '' ? (
             <View key={`blank-${i}`} style={styles.key} />
           ) : (
-            <Pressable
+            <PressableDim
               key={key}
               accessibilityRole="button"
               accessibilityLabel={
@@ -100,11 +101,8 @@ export function KeypadCode({
               }
               onPress={() => press(key)}
               disabled={accepted}
-              style={({ pressed }) => [
-                styles.key,
-                { backgroundColor: c['control-fill'] },
-                pressed && styles.pressed,
-              ]}
+              style={[styles.key, { backgroundColor: c['control-fill'] }]}
+              pressedStyle={styles.pressed}
             >
               {key === 'del' ? (
                 <Icon name="del" color={colors.ink} />
@@ -113,7 +111,7 @@ export function KeypadCode({
                   {key}
                 </Text>
               )}
-            </Pressable>
+            </PressableDim>
           ),
         )}
       </View>

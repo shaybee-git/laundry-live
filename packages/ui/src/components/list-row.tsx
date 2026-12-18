@@ -1,7 +1,8 @@
 import { type IconName } from '@dhulai/tokens';
 import { Children, Fragment, type ReactNode, isValidElement } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Icon } from '../icons/icon';
+import { PressableDim } from '../motion/pressable-dim';
 import { tapHaptic } from '../motion/haptics';
 import { useTheme } from '../theme/theme-context';
 import { Card } from './card';
@@ -48,7 +49,7 @@ export function ListRow({ title, icon, value, trailing, onPress, testID }: ListR
     );
   }
   return (
-    <Pressable
+    <PressableDim
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={value ? `${title}, ${value}` : title}
@@ -56,10 +57,11 @@ export function ListRow({ title, icon, value, trailing, onPress, testID }: ListR
         tapHaptic();
         onPress();
       }}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={styles.row}
+      pressedStyle={styles.pressed}
     >
       {body}
-    </Pressable>
+    </PressableDim>
   );
 }
 
