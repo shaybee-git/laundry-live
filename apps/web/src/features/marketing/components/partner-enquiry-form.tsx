@@ -35,7 +35,7 @@ export function PartnerEnquiryForm() {
 
   if (sent) {
     return (
-      <div role="status" className="glass-card border bg-card rounded-[32px] p-8">
+      <div role="status" className="glass-card border border-rim bg-card rounded-[32px] p-8">
         <Text variant="heading">{t('sent')}</Text>
       </div>
     );
@@ -46,7 +46,7 @@ export function PartnerEnquiryForm() {
       noValidate
       onSubmit={submit}
       aria-labelledby="enquiry-title"
-      className="glass-card border bg-card flex flex-col gap-4 rounded-[32px] p-6 md:p-8"
+      className="glass-card border border-rim bg-card flex flex-col gap-4 rounded-[32px] p-6 md:p-8"
     >
       <Text variant="heading" as="h3" id="enquiry-title">
         {t('title')}

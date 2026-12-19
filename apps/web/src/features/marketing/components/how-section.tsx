@@ -24,7 +24,7 @@ export async function HowSection() {
         {STEPS.map((step, i) => (
           <li
             key={step.key}
-            className="glass-card border bg-card flex flex-col gap-3 rounded-[28px] p-6"
+            className="glass-card border border-rim bg-card flex flex-col gap-3 rounded-[28px] p-6"
           >
             <span className="flex items-center justify-between">
               <span className="flex size-12 items-center justify-center rounded-2xl bg-tint-1 text-primary">

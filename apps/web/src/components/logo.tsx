@@ -5,11 +5,14 @@ export function Logo({
   tone = 'brand',
   size = 40,
   surface,
+  compact = false,
 }: {
   tone?: 'brand' | 'white';
   size?: number;
   /** Colour behind the mark, for its highlight stroke. */
   surface?: string;
+  /** Hide the wordmark below the `sm` breakpoint (tight bars at 360 px). */
+  compact?: boolean;
 }) {
   const white = tone === 'white';
   return (
@@ -18,7 +21,7 @@ export function Logo({
       style={{ fontSize: Math.round(size * 0.6) }}
     >
       <BrandMark width={size} color={white ? '#FFFFFF' : undefined} background={surface} />
-      Dhulai
+      <span className={compact ? 'hidden sm:inline' : undefined}>Dhulai</span>
     </span>
   );
 }

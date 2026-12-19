@@ -17,7 +17,7 @@ export async function DownloadSection() {
       labelledBy="download-title"
       className="scroll-mt-24 px-5 pt-10 pb-[90px] md:px-14"
     >
-      <div className="glass-card border bg-card flex flex-col gap-6 rounded-[40px] p-8 md:flex-row md:items-center md:justify-between md:p-14">
+      <div className="glass-card border border-rim bg-card flex flex-col gap-6 rounded-[40px] p-8 md:flex-row md:items-center md:justify-between md:p-14">
         <div className="flex max-w-[560px] flex-col gap-3">
           <h2
             id="download-title"

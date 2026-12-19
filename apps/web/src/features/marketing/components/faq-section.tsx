@@ -25,7 +25,7 @@ export function FaqSection() {
           ? faqs.data.items.map((faq) => (
               <details
                 key={faq.id}
-                className="group glass-card border bg-card rounded-3xl px-6 py-4"
+                className="group glass-card border border-rim bg-card rounded-3xl px-6 py-4"
               >
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-display text-[17px] font-semibold text-ink">
                   {faq.question}
