@@ -11,8 +11,28 @@ pnpm build && pnpm start
 
 ## Environment
 
-`APP_ENV`, `SITE_URL`, `NEXT_PUBLIC_API_URL`. URLs must use https outside development. See `.env.example`; validated server-side in `src/lib/env.ts`.
+`APP_ENV`, `SITE_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_API_MOCKS` (`app`, `server` or `off`; production must be `off`), `NEXT_PUBLIC_MOCK_SERVER_URL`. URLs must use https outside development. See `.env.example`; validated server-side in `src/lib/env.ts`.
 
 ## Folders
 
 `src/app/` routes, layout, icons and OG image · `src/features/` feature folders · `src/{providers,constants,lib}` shared. Theme: Light / Dark / System via `src/providers/theme-provider.tsx`, applied before paint by `theme-script.tsx`.
+
+## Routes
+
+| Area         | Paths                                                                                                                      | Notes                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Marketing    | `/`, `/partners`, `/privacy`, `/terms`, `/refunds`                                                                         | Static. Lenis + GSAP on these pages only, off under Reduce Motion.                           |
+| Customer app | `/app`, `/app/custom`, `/app/basket`, `/app/sign-in`, `/app/checkout`, `/app/orders`, `/app/orders/[id]`, `/app/account`   | Checkout, orders and account need a customer session.                                        |
+| Admin panel  | `/admin/sign-in`, `/admin`, `/admin/{orders,dispatch,riders,partners,catalog,finance,customers,promotions,settings,audit}` | Every page but sign-in needs an admin session; each page also checks the admin's permission. |
+| SEO and kit  | `/sitemap.xml`, `/robots.txt`, `/kit`, `/kit/tokens`                                                                       | `/admin`, private app pages and `/kit` are not indexed.                                      |
+
+`src/proxy.ts` sends signed-out visitors of private pages to the matching sign-in page with a safe `?next=` back.
+
+## Mock sign-in (development only)
+
+With `NEXT_PUBLIC_API_MOCKS=app` the mock runs inside the browser tab, so its data resets on a full page reload. Sign-in codes fill in by themselves:
+
+- Customer: any `+92` mobile number.
+- Admin: `hamza@dhulai.pk` (main admin).
+
+The session cookie holds only the mock account ID until Phase 6 moves sessions to `HttpOnly` cookies set by the API.
