@@ -26,7 +26,11 @@ export function useAdminVerifyOtp() {
 }
 
 /** Shorthand for the admin's read queries: enabled once signed in, polled when live. */
-function useAdminQuery<T>(key: readonly unknown[], fn: () => Promise<T>, refetchInterval?: number) {
+export function useAdminQuery<T>(
+  key: readonly unknown[],
+  fn: () => Promise<T>,
+  refetchInterval?: number,
+) {
   const { signedIn } = useApi();
   return useQuery({ queryKey: key, queryFn: fn, enabled: signedIn, refetchInterval });
 }
@@ -82,7 +86,7 @@ export function useAdminSettings() {
 }
 
 /** A mutation that refreshes the admin screens it touches. */
-function useAdminMutation<V, R>(
+export function useAdminMutation<V, R>(
   mutationFn: (variables: V) => Promise<R>,
   refresh: readonly unknown[][],
 ) {
@@ -158,6 +162,7 @@ export function useMarkCashDeposited() {
     onSuccess: (finance) => {
       key.current = newIdempotencyKey();
       queryClient.setQueryData(queryKeys.adminFinance, finance);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminLedger });
     },
   });
 }

@@ -9,6 +9,21 @@ import { MOCK_ORIGIN, handlers, mockBehaviour, resetMockState } from '../src/ind
 const PORT = Number(process.env.MOCK_SERVER_PORT ?? 4010);
 const HOST = '127.0.0.1';
 const MAX_BODY = 64 * 1024;
+// The website in development (Next.js on port 3000) calls this server from the browser.
+const ALLOWED_ORIGINS = new Set(['http://localhost:3000', 'http://127.0.0.1:3000']);
+const CORS_HEADERS = {
+  'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+  'access-control-allow-headers': 'authorization, content-type, idempotency-key, x-request-id',
+  'access-control-max-age': '600',
+  vary: 'origin',
+};
+
+function corsFor(req) {
+  const origin = req.headers.origin;
+  return origin && ALLOWED_ORIGINS.has(origin)
+    ? { ...CORS_HEADERS, 'access-control-allow-origin': origin }
+    : {};
+}
 
 // A real admin quotes custom pieces in the Admin app, so the simulated one stays off.
 mockBehaviour.autoQuote = false;
@@ -31,7 +46,12 @@ function readBody(req) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', MOCK_ORIGIN);
+  const cors = corsFor(req);
   try {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, cors).end();
+      return;
+    }
     if (req.method === 'POST' && url.pathname === '/__reset') {
       resetMockState();
       res.writeHead(204).end();
@@ -50,7 +70,7 @@ const server = http.createServer(async (req, res) => {
         { status: 404 },
       );
     const out = Buffer.from(await response.arrayBuffer());
-    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.writeHead(response.status, { ...Object.fromEntries(response.headers), ...cors });
     res.end(out);
     // Method, path and status only: no bodies, phones or codes in the log.
     process.stdout.write(`${req.method} ${url.pathname} ${response.status}\n`);

@@ -9,4 +9,5 @@ export * from './engagement';
 export * from './auth';
 export * from './partner';
 export * from './admin';
+export * from './admin-web';
 export * from './routes';

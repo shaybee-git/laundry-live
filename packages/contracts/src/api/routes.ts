@@ -92,6 +92,15 @@ export const API_ROUTES = {
   adminFinance: '/v1/admin/finance',
   adminCashDeposits: '/v1/admin/finance/cash-deposits',
   adminSettings: '/v1/admin/settings',
+
+  // Admin web (pages the Admin app does not have)
+  adminCustomers: '/v1/admin/customers',
+  adminCustomerBlock: '/v1/admin/customers/:customerId/block',
+  adminPromotions: '/v1/admin/promotions',
+  adminPromotion: '/v1/admin/promotions/:promotionId',
+  adminPartners: '/v1/admin/partners',
+  adminLedger: '/v1/admin/finance/ledger',
+  adminAudit: '/v1/admin/audit',
 } as const;
 
 export type ApiRoute = (typeof API_ROUTES)[keyof typeof API_ROUTES];

@@ -14,6 +14,7 @@ import type {
 import { seedId } from '../lib/ids';
 import { rs } from '../lib/money';
 import { addHours, karachiDay, karachiInstant, minutesAgo } from '../lib/time';
+import { type AdminWebState, createAdminWebState } from './admin-web-seed';
 import { createOps } from './ops-seed';
 import type { OpsState } from './ops-state';
 import { order, window } from './order-builder';
@@ -86,6 +87,8 @@ export interface MockState {
   /** The catalogue, editable from the Admin app. */
   items: AdminCatalogItem[];
   ops: OpsState;
+  /** Admin web pages: customers, promotions, partner stats, ledger. */
+  web: AdminWebState;
 }
 
 /**
@@ -305,6 +308,7 @@ function createState(now = Date.now()): MockState {
       isNew: false,
     })),
     ops: createOps(now, [ORDER_IDS.outForDelivery, ORDER_IDS.awaitingPickup]),
+    web: createAdminWebState(now),
   };
 }
 

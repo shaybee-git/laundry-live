@@ -2,6 +2,7 @@ import { accountHandlers } from './account';
 import { adminHandlers } from './admin';
 import { adminCatalogHandlers } from './admin-catalog';
 import { adminOpsHandlers } from './admin-ops';
+import { adminWebHandlers } from './admin-web';
 import { authHandlers } from './auth';
 import { basketHandlers } from './basket';
 import { catalogHandlers } from './catalog';
@@ -25,4 +26,5 @@ export const handlers = [
   ...adminHandlers,
   ...adminOpsHandlers,
   ...adminCatalogHandlers,
+  ...adminWebHandlers,
 ];

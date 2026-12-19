@@ -12,3 +12,4 @@ export * from './react/orders';
 export * from './react/account';
 export * from './react/partner';
 export * from './react/admin';
+export * from './react/admin-web';

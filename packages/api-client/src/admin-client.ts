@@ -1,5 +1,14 @@
 import {
   API_ROUTES,
+  AdminAuditLog,
+  AdminCustomerList,
+  AdminCustomerRow,
+  AdminLedger,
+  AdminPartnerList,
+  AdminPromotion,
+  AdminPromotionList,
+  type BlockCustomer,
+  type CreatePromotion,
   AdminCatalog,
   AdminCatalogItem,
   AdminDashboard,
@@ -76,6 +85,22 @@ export function adminEndpoints(request: Requester) {
       settings: () => request(AdminSettings, 'GET', API_ROUTES.adminSettings),
       saveSettings: (input: UpdateSettings) =>
         request(AdminSettings, 'PUT', API_ROUTES.adminSettings, { body: input }),
+      // Admin web pages
+      customers: () => request(AdminCustomerList, 'GET', API_ROUTES.adminCustomers),
+      blockCustomer: (customerId: string, input: BlockCustomer) =>
+        request(AdminCustomerRow, 'POST', pathOf(API_ROUTES.adminCustomerBlock, { customerId }), {
+          body: input,
+        }),
+      promotions: () => request(AdminPromotionList, 'GET', API_ROUTES.adminPromotions),
+      createPromotion: (input: CreatePromotion) =>
+        request(AdminPromotion, 'POST', API_ROUTES.adminPromotions, { body: input }),
+      setPromotionActive: (promotionId: string, active: boolean) =>
+        request(AdminPromotion, 'PATCH', pathOf(API_ROUTES.adminPromotion, { promotionId }), {
+          body: { active },
+        }),
+      partners: () => request(AdminPartnerList, 'GET', API_ROUTES.adminPartners),
+      ledger: () => request(AdminLedger, 'GET', API_ROUTES.adminLedger),
+      audit: () => request(AdminAuditLog, 'GET', API_ROUTES.adminAudit),
     },
   };
 }
