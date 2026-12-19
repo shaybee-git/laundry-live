@@ -10,8 +10,8 @@ import { env } from './env';
  */
 const transport: ApiTransport = env.useMocks
   ? {
-      baseUrl: MOCK_ORIGIN,
-      fetch: mockFetch,
+      baseUrl: env.mockServerUrl ?? MOCK_ORIGIN,
+      fetch: env.mockServerUrl ? (input, init) => fetch(input, init) : mockFetch,
       getAuthorization: () => (getSession().signedIn ? `Bearer ${MOCK_SESSION}` : null),
       onUnauthenticated: endSession,
     }
