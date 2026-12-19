@@ -4,6 +4,8 @@
  * `messages.test.ts`). Messages use ICU syntax, read by use-intl on mobile and
  * next-intl on the web.
  */
+import { partner } from './en-partner';
+
 export const en = {
   common: {
     appName: 'Dhulai',
@@ -697,6 +699,7 @@ export const en = {
     network: 'No connection. Check your internet and try again.',
     signIn: 'Please sign in again.',
   },
+  partner,
 } as const;
 
 /** Shape every locale must follow (keys only; values are strings). */

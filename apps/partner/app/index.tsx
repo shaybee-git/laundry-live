@@ -1,3 +1,3 @@
-import { PlaceholderScreen } from '@/features/dev-tools';
+import { StartRedirect } from '@/features/auth';
 
-export default PlaceholderScreen;
+export default StartRedirect;

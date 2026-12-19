@@ -58,6 +58,37 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     'expo-localization',
     [
+      'expo-camera',
+      {
+        cameraPermission:
+          'Dhulai Partner uses the camera for your selfie and CNIC at sign-up, and for bag photos at pickup and at the laundry.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'Dhulai Partner uses your photos when you choose a CNIC or bag picture instead of taking one.',
+        cameraPermission:
+          'Dhulai Partner uses the camera for your selfie and CNIC at sign-up, and for bag photos at pickup and at the laundry.',
+        microphonePermission: false,
+      },
+    ],
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'Dhulai Partner uses your location to guide you to pickups and deliveries.',
+        locationAlwaysAndWhenInUsePermission:
+          'While you are online, Dhulai Partner shares your location so customers can track their rider and new tasks reach you. It stops when you go offline.',
+        isIosBackgroundLocationEnabled: true,
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         image: './assets/images/splash-icon.png',
