@@ -1,5 +1,5 @@
 /**
- * Every /v1 path the customer app calls, as `:param` patterns. The API
+ * Every /v1 path the apps call, as `:param` patterns. The API
  * controllers, the mock handlers and the client all read this one list, so
  * a path cannot drift between them.
  */
@@ -47,6 +47,51 @@ export const API_ROUTES = {
   notifications: '/v1/notifications',
   notificationsRead: '/v1/notifications/read',
   faqs: '/v1/help/faqs',
+
+  // Partner app (riders and laundry partners)
+  partnerRequestOtp: '/v1/partner/auth/otp/request',
+  partnerVerifyOtp: '/v1/partner/auth/otp/verify',
+  partnerMe: '/v1/partner/me',
+  partnerShift: '/v1/partner/shift',
+  uploads: '/v1/uploads',
+  riderApplications: '/v1/rider/applications',
+  riderTasks: '/v1/rider/tasks',
+  riderTask: '/v1/rider/tasks/:taskId',
+  riderTaskStart: '/v1/rider/tasks/:taskId/start',
+  riderTaskArrive: '/v1/rider/tasks/:taskId/arrive',
+  riderTaskPickup: '/v1/rider/tasks/:taskId/pickup',
+  riderTaskDrop: '/v1/rider/tasks/:taskId/drop',
+  riderTaskCollect: '/v1/rider/tasks/:taskId/collect',
+  riderTaskDeliver: '/v1/rider/tasks/:taskId/deliver',
+  riderTaskFail: '/v1/rider/tasks/:taskId/fail',
+  riderEarnings: '/v1/rider/earnings',
+  vendorOrders: '/v1/vendor/orders',
+  vendorOrder: '/v1/vendor/orders/:orderId',
+  vendorOrderAdvance: '/v1/vendor/orders/:orderId/advance',
+  vendorOrderPhotos: '/v1/vendor/orders/:orderId/photos',
+  vendorOrderIssues: '/v1/vendor/orders/:orderId/issues',
+  vendorPayouts: '/v1/vendor/payouts',
+
+  // Admin app
+  adminRequestOtp: '/v1/admin/auth/otp/request',
+  adminVerifyOtp: '/v1/admin/auth/otp/verify',
+  adminMe: '/v1/admin/me',
+  adminDashboard: '/v1/admin/dashboard',
+  adminInsights: '/v1/admin/insights',
+  adminOrders: '/v1/admin/orders',
+  adminAutoAssign: '/v1/admin/orders/auto-assign',
+  adminDispatch: '/v1/admin/orders/:orderId/dispatch',
+  adminAssign: '/v1/admin/orders/:orderId/assign',
+  adminRiders: '/v1/admin/riders',
+  adminRider: '/v1/admin/riders/:riderId',
+  adminRiderDecision: '/v1/admin/riders/:riderId/decision',
+  adminCatalog: '/v1/admin/catalog',
+  adminCatalogItems: '/v1/admin/catalog/items',
+  adminCatalogItem: '/v1/admin/catalog/items/:itemId',
+  adminQuote: '/v1/admin/quotes/:quoteId',
+  adminFinance: '/v1/admin/finance',
+  adminCashDeposits: '/v1/admin/finance/cash-deposits',
+  adminSettings: '/v1/admin/settings',
 } as const;
 
 export type ApiRoute = (typeof API_ROUTES)[keyof typeof API_ROUTES];

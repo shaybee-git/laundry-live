@@ -54,6 +54,8 @@ export const API_ERROR_CODES = [
   'SLOT_FULL',
   'ZONE_NOT_SERVED',
   'PAYMENT_DECLINED',
+  /** A wrong delivery code or bag tag; the rider app shakes the boxes. */
+  'CODE_INVALID',
   'INTERNAL',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

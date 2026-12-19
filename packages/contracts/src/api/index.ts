@@ -7,4 +7,6 @@ export * from './orders';
 export * from './account';
 export * from './engagement';
 export * from './auth';
+export * from './partner';
+export * from './admin';
 export * from './routes';
