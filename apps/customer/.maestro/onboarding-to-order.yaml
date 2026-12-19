@@ -1,0 +1,64 @@
+# Phase 3 smoke flow: first launch → sign in with the simulated SMS code →
+# add laundry → basket → pay with the saved card → "You're all set".
+# Runs against the development build and the in-app mock API.
+#   adb reverse tcp:8081 tcp:8081 && pnpm --filter @dhulai/customer dev
+#   MAESTRO_CLI_NO_ANALYTICS=1 maestro test apps/customer/.maestro/onboarding-to-order.yaml
+appId: pk.dhulai.app.dev
+---
+- clearState
+- openLink: exp+dhulai-customer://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&disableOnboarding=1
+- extendedWaitUntil:
+    visible: Get started
+    timeout: 120000
+# A fresh development build opens Expo's developer menu once; close it.
+- runFlow:
+    when:
+      visible: 'Runtime version.*'
+    commands:
+      - pressKey: back
+
+# Onboarding
+- tapOn:
+    id: get-started
+
+# Sign in
+- tapOn:
+    id: phone-input
+- inputText: '3001234567'
+- hideKeyboard
+- tapOn:
+    id: send-code
+- extendedWaitUntil:
+    visible: Code verified
+    timeout: 15000
+- tapOn:
+    id: verify
+
+# Home → laundry → basket
+- extendedWaitUntil:
+    visible: Book a pickup
+    timeout: 15000
+- tapOn: Book a pickup
+- extendedWaitUntil:
+    visible: View basket
+    timeout: 15000
+- tapOn: View basket
+- extendedWaitUntil:
+    visible:
+      id: continue-to-payment
+    timeout: 15000
+- tapOn:
+    id: continue-to-payment
+
+# Payment → order placed
+- extendedWaitUntil:
+    visible:
+      id: pay
+    timeout: 15000
+- tapOn:
+    id: pay
+- extendedWaitUntil:
+    visible: 'You’re all set.*'
+    timeout: 20000
+- assertVisible:
+    id: track-order
