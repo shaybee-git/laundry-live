@@ -16,7 +16,26 @@ pnpm dev                 # Metro on port 8081
 | `dev`                | Metro for the dev client (port 8081)     |
 | `android` / `ios`    | build and run natively                   |
 | `lint` / `typecheck` |                                          |
+| `test`               | Jest screen tests against the mock API   |
 | `doctor`             | expo-doctor (run with `pnpm run doctor`) |
+
+## Mock API (Phases 3–5)
+
+In development every API call is answered inside the app by `@dhulai/mocks` (`src/lib/api.ts`). The sign-in code is filled in for you, like SMS auto-fill. **Account → Developer tools** (development builds only) changes latency, failure rate and resets the data. Set `EXPO_PUBLIC_API_MOCKS=off` to call the API at `EXPO_PUBLIC_API_URL` instead.
+
+## Tests
+
+```bash
+pnpm --filter @dhulai/customer test      # Jest + React Native Testing Library
+adb reverse tcp:8081 tcp:8081            # with Metro running and the dev build installed:
+MAESTRO_CLI_NO_ANALYTICS=1 maestro test apps/customer/.maestro/onboarding-to-order.yaml
+```
+
+The Maestro flow clears the app's data, signs in with the simulated code, adds laundry and pays with the saved card.
+
+## Deep links
+
+`dhulai://order/<id>`, `dhulai://track/<id>`, `dhulai://notifications`, `dhulai://scan`, `dhulai://orders` and every other route in `app/`.
 
 ## Environment
 
