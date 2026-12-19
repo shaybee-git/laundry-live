@@ -10,7 +10,7 @@ import { apiError, MockHttpError } from '../lib/http';
 import { customerOrderOps } from './ops-seed';
 import type { OrderOps, RiderRecord } from './ops-state';
 import { STATUS_PROGRESS } from './pricing';
-import { ME } from './seed';
+import { DELIVERY_CODE, ME } from './seed';
 import { db } from './store';
 
 /** Every order the operations side sees: the customer app user's and everyone else's. */
@@ -77,8 +77,6 @@ export const shortName = (name: string): string => {
   return last ? `${first} ${last.charAt(0)}.` : (first ?? name);
 };
 
-const newCode = () => String(1000 + Math.floor(Math.random() * 9000));
-
 /**
  * The only way an order changes status in the mocks, as the server's state
  * machine service will do it: checks the transition, logs the event and
@@ -97,7 +95,9 @@ export function moveOrder(order: OrderDetail, to: OrderStatus, now = Date.now())
   order.canCancel = FREE_CANCELLATION_STATUSES.includes(to);
   order.canReschedule = order.canCancel;
   if (to === 'OUT_FOR_DELIVERY') {
-    order.deliveryCode ??= newCode();
+    // One known code in the mocks: seeded orders of other customers have no
+    // tracking screen to read a random code from.
+    order.deliveryCode ??= DELIVERY_CODE;
     db.trackingStartedAt.delete(order.id);
     order.etaMinutes = Math.max(1, Math.round(opsOf(order).distanceKm * 4));
   } else {
