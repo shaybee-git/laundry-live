@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { Inter, Noto_Nastaliq_Urdu, Outfit } from 'next/font/google';
 import { env } from '@/lib/env';
+import { QueryProvider } from '@/providers/query-provider';
 import { ThemeProvider } from '@/providers/theme-provider';
 import { ThemeScript } from '@/providers/theme-script';
 import './globals.css';
@@ -21,9 +22,14 @@ const notoNastaliqUrdu = Noto_Nastaliq_Urdu({
 // Copy from the prototype's website hero.
 export const metadata: Metadata = {
   metadataBase: new URL(env.SITE_URL),
-  title: 'Dhulai',
+  title: {
+    default: 'Dhulai · Laundry, dry cleaning and ironing in Lahore',
+    template: '%s · Dhulai',
+  },
   description:
     'Laundry, dry cleaning and ironing, picked up from your door and back on the slot you choose. Priced per piece, tracked live.',
+  openGraph: { type: 'website', siteName: 'Dhulai', locale: 'en_PK' },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
@@ -38,7 +44,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       </head>
       <body>
         <NextIntlClientProvider>
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider>
+            <QueryProvider>{children}</QueryProvider>
+          </ThemeProvider>
         </NextIntlClientProvider>
       </body>
     </html>

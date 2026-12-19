@@ -6,6 +6,7 @@
  */
 import { admin } from './en-admin';
 import { partner } from './en-partner';
+import { web } from './en-web';
 
 export const en = {
   common: {
@@ -702,6 +703,7 @@ export const en = {
   },
   partner,
   admin,
+  web,
 } as const;
 
 /** Shape every locale must follow (keys only; values are strings). */
