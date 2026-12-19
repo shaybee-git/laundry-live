@@ -4,7 +4,7 @@ import { useTracking } from '@dhulai/api-client';
 import { Avatar, StatusPill, Text } from '@dhulai/ui-web';
 import { useTranslations } from 'next-intl';
 import { LiveMap } from './live-map';
-import { LoadingBlocks } from './query-state';
+import { LoadingBlocks } from '@/components/query-state';
 
 /** Out for delivery: live map, ETA, rider and the 4-digit handover code (prototype `track`). */
 export function TrackingPanel({ orderId }: { orderId: string }) {

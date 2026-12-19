@@ -20,7 +20,7 @@ import { asIcon } from '@/lib/icons';
 import { useFormat } from '@/lib/use-format';
 import { BasketSummary } from '../components/basket-summary';
 import { PageTitle } from '../components/page-title';
-import { QueryState } from '../components/query-state';
+import { QueryState } from '@/components/query-state';
 
 const CATEGORIES: readonly ItemCategory[] = ['men', 'women', 'household'];
 const TINTS = [

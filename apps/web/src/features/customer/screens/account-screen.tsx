@@ -11,7 +11,7 @@ import { useFormat } from '@/lib/use-format';
 import { lineOf } from '../components/address-picker';
 import { MethodRow, WEB_METHODS } from '../components/method-row';
 import { PageTitle } from '../components/page-title';
-import { LoadingBlocks } from '../components/query-state';
+import { LoadingBlocks } from '@/components/query-state';
 import { WalletCard } from '../components/wallet-card';
 
 function Profile() {

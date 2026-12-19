@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { time } from '@/lib/format';
 import { useFormat } from '@/lib/use-format';
-import { LoadingBlocks } from './query-state';
+import { LoadingBlocks } from '@/components/query-state';
 
 const LEDGER_ICON: Record<LedgerEntry['kind'], IconName> = {
   order: 'bag',

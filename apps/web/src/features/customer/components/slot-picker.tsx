@@ -7,7 +7,7 @@ import { karachiDayKey, karachiParts } from '@dhulai/utils';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { formatSlot, useFormat } from '@/lib/use-format';
-import { QueryState } from './query-state';
+import { QueryState } from '@/components/query-state';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const noonOf = (day: string) => new Date(`${day}T12:00:00+05:00`);

@@ -6,7 +6,7 @@ import { BottomSheet, Button, StatusPill, Text, TextField } from '@dhulai/ui-web
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useFormat } from '@/lib/use-format';
-import { LoadingBlocks } from './query-state';
+import { LoadingBlocks } from '@/components/query-state';
 
 function Coupon({
   promo,

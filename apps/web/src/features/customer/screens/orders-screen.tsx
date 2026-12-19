@@ -11,7 +11,7 @@ import { ROUTES } from '@/constants/routes';
 import { isAwaitingPickup, statusTone } from '@/lib/order-status';
 import { useFormat } from '@/lib/use-format';
 import { PageTitle } from '../components/page-title';
-import { QueryState } from '../components/query-state';
+import { QueryState } from '@/components/query-state';
 
 type Tab = 'active' | 'past';
 

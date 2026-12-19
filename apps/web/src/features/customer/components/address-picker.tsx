@@ -13,7 +13,7 @@ import type { Address, PlaceSuggestion } from '@dhulai/contracts';
 import { Button, Icon, Radio, SegmentedControl, Text, TextField, useToast } from '@dhulai/ui-web';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
-import { QueryState } from './query-state';
+import { QueryState } from '@/components/query-state';
 
 type Kind = Address['kind'];
 

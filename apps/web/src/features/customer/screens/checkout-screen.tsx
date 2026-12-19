@@ -18,7 +18,7 @@ import { AddressPicker } from '../components/address-picker';
 import { BasketTotals } from '../components/basket-totals';
 import { MethodRow, WEB_METHODS } from '../components/method-row';
 import { PageTitle } from '../components/page-title';
-import { LoadingBlocks } from '../components/query-state';
+import { LoadingBlocks } from '@/components/query-state';
 import { SlotPicker } from '../components/slot-picker';
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {

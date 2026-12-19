@@ -13,7 +13,7 @@ import { BasketLines } from '../components/basket-lines';
 import { BasketTotals } from '../components/basket-totals';
 import { OffersSheet } from '../components/offers-sheet';
 import { PageTitle } from '../components/page-title';
-import { LoadingBlocks } from '../components/query-state';
+import { LoadingBlocks } from '@/components/query-state';
 
 const CARE: readonly {
   chip: CareChip;

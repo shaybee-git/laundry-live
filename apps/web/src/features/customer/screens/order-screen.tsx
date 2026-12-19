@@ -11,7 +11,7 @@ import { ROUTES } from '@/constants/routes';
 import { statusTone } from '@/lib/order-status';
 import { useFormat } from '@/lib/use-format';
 import { OrderTimeline } from '../components/order-timeline';
-import { QueryState } from '../components/query-state';
+import { QueryState } from '@/components/query-state';
 import { TrackingPanel } from '../components/tracking-panel';
 
 function Row({ label, value, good }: { label: string; value: string; good?: boolean }) {

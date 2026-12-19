@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { AppHeader } from '@/features/customer';
-import { LoadingBlocks } from '@/features/customer/components/query-state';
+import { LoadingBlocks } from '@/components/query-state';
 import { CustomerDataProvider } from '@/providers/customer-data-provider';
 
 export async function generateMetadata(): Promise<Metadata> {
