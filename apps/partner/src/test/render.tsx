@@ -10,6 +10,7 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { configure, render, type RenderOptions } from '@testing-library/react-native';
 import { type ReactElement, type ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 
@@ -44,21 +45,23 @@ export async function renderScreen(
   });
   clients.add(queryClient);
   const Wrapper = ({ children }: { children: ReactNode }) => (
-    <SafeAreaProvider initialMetrics={METRICS}>
-      <QueryClientProvider client={queryClient}>
-        <ApiProvider client={api} signedIn={signedIn}>
-          <ThemeProvider initialPreference="light">
-            <GlassProvider quality="reduced">
-              <LocaleProvider initial="en">
-                <ToastProvider>
-                  <FlyToBasketProvider>{children}</FlyToBasketProvider>
-                </ToastProvider>
-              </LocaleProvider>
-            </GlassProvider>
-          </ThemeProvider>
-        </ApiProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <QueryClientProvider client={queryClient}>
+          <ApiProvider client={api} signedIn={signedIn}>
+            <ThemeProvider initialPreference="light">
+              <GlassProvider quality="reduced">
+                <LocaleProvider initial="en">
+                  <ToastProvider>
+                    <FlyToBasketProvider>{children}</FlyToBasketProvider>
+                  </ToastProvider>
+                </LocaleProvider>
+              </GlassProvider>
+            </ThemeProvider>
+          </ApiProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
   const result = await render(ui, { wrapper: Wrapper, ...options });
   return { queryClient, ...result };

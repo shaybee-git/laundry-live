@@ -58,6 +58,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     'expo-localization',
     [
+      'expo-image-picker',
+      {
+        photosPermission: 'Dhulai Admin uses your photos when you add a picture to a catalog item.',
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         image: './assets/images/splash-icon.png',

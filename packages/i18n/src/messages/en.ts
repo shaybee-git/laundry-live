@@ -4,6 +4,7 @@
  * `messages.test.ts`). Messages use ICU syntax, read by use-intl on mobile and
  * next-intl on the web.
  */
+import { admin } from './en-admin';
 import { partner } from './en-partner';
 
 export const en = {
@@ -700,6 +701,7 @@ export const en = {
     signIn: 'Please sign in again.',
   },
   partner,
+  admin,
 } as const;
 
 /** Shape every locale must follow (keys only; values are strings). */
