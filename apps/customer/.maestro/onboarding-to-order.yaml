@@ -15,7 +15,7 @@ appId: pk.dhulai.app.dev
     when:
       visible: 'Runtime version.*'
     commands:
-      - pressKey: back
+      - tapOn: Close
 
 # Onboarding
 - tapOn:
@@ -25,7 +25,8 @@ appId: pk.dhulai.app.dev
 - tapOn:
     id: phone-input
 - inputText: '3001234567'
-- hideKeyboard
+# Tapping the heading closes the keyboard (hideKeyboard is unreliable on iOS).
+- tapOn: Welcome to Dhulai
 - tapOn:
     id: send-code
 - extendedWaitUntil:
