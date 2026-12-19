@@ -101,6 +101,8 @@ export const API_ROUTES = {
   adminPartners: '/v1/admin/partners',
   adminLedger: '/v1/admin/finance/ledger',
   adminAudit: '/v1/admin/audit',
+  adminUsers: '/v1/admin/admins',
+  adminUser: '/v1/admin/admins/:adminId',
 } as const;
 
 export type ApiRoute = (typeof API_ROUTES)[keyof typeof API_ROUTES];

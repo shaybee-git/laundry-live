@@ -72,6 +72,7 @@ export interface AdminRecord {
   shortName: string;
   role: AdminRole;
   permissions: AdminPermission[];
+  lastSignInAt: string | null;
 }
 
 /** Ops facts about one order that the customer's order view does not carry. */

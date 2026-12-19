@@ -1,4 +1,10 @@
-import type { OrderDetail, OrderStatus, PaymentKind, ServiceKey } from '@dhulai/contracts';
+import {
+  AdminPermission,
+  type OrderDetail,
+  type OrderStatus,
+  type PaymentKind,
+  type ServiceKey,
+} from '@dhulai/contracts';
 import { seedId } from '../lib/ids';
 import { rs } from '../lib/money';
 import { addHours, karachiDay, karachiInstant, minutesAgo } from '../lib/time';
@@ -495,7 +501,8 @@ export function createOps(now: number, customerOrderIds: readonly string[]): Ops
         name: 'Hamza Rauf',
         shortName: 'Hamza R.',
         role: 'main_admin',
-        permissions: ['orders', 'dispatch', 'riders', 'catalog', 'finance', 'settings', 'insights'],
+        permissions: [...AdminPermission.options],
+        lastSignInAt: minutesAgo(5, now),
       },
     ],
     orders: built.map(([o]) => o),

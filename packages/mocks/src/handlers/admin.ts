@@ -66,6 +66,7 @@ export const adminHandlers = [
       db.ops.adminOtp = null;
       const admin = db.ops.admins.find((candidate) => candidate.email === otp.email);
       if (!admin) return apiError('OTP_INVALID', 'That code is not right.');
+      admin.lastSignInAt = new Date().toISOString();
       return respond(AdminSession, { adminId: admin.id });
     }),
   ),

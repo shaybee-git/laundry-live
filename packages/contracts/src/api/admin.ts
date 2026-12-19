@@ -28,6 +28,10 @@ export const AdminPermission = z.enum([
   'finance',
   'settings',
   'insights',
+  // Admin web pages (O6 lists customers and promos as their own rights).
+  'customers',
+  'promotions',
+  'partners',
 ]);
 export type AdminPermission = z.infer<typeof AdminPermission>;
 

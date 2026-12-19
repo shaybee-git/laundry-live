@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AdminEmail, AdminPermission, AdminRole } from './admin';
 import { ServiceKey } from './catalog';
 import { PromoKind } from './checkout';
 import { DayKey, Id, Instant, Paisa, SignedPaisa } from './common';
@@ -153,3 +154,36 @@ export type AdminAuditEntry = z.infer<typeof AdminAuditEntry>;
 
 export const AdminAuditLog = z.object({ items: z.array(AdminAuditEntry).max(500) });
 export type AdminAuditLog = z.infer<typeof AdminAuditLog>;
+
+/* ---------- admin users (invite-only, at most 2 main admins: O4–O6) ---------- */
+
+export const AdminUser = z.object({
+  id: Id,
+  name: z.string().max(60),
+  email: AdminEmail,
+  role: AdminRole,
+  permissions: z.array(AdminPermission).max(AdminPermission.options.length),
+  /** Null until they first sign in. */
+  lastSignInAt: Instant.nullable(),
+});
+export type AdminUser = z.infer<typeof AdminUser>;
+
+export const AdminUserList = z.object({
+  items: z.array(AdminUser).max(100),
+  mainAdminLimit: z.int().min(1),
+});
+export type AdminUserList = z.infer<typeof AdminUserList>;
+
+export const InviteAdmin = z.strictObject({
+  name: z.string().trim().min(2).max(60),
+  email: AdminEmail,
+  role: AdminRole,
+  permissions: z.array(AdminPermission).max(AdminPermission.options.length),
+});
+export type InviteAdmin = z.infer<typeof InviteAdmin>;
+
+export const UpdateAdmin = z.strictObject({
+  role: AdminRole.optional(),
+  permissions: z.array(AdminPermission).max(AdminPermission.options.length).optional(),
+});
+export type UpdateAdmin = z.infer<typeof UpdateAdmin>;

@@ -1,4 +1,4 @@
-import type { BlockCustomer, CreatePromotion } from '@dhulai/contracts';
+import type { BlockCustomer, CreatePromotion, InviteAdmin, UpdateAdmin } from '@dhulai/contracts';
 import { useAdminMutation, useAdminQuery } from './admin';
 import { queryKeys } from './keys';
 import { useApi } from './provider';
@@ -54,4 +54,34 @@ export function useAdminLedger() {
 export function useAdminAudit() {
   const { client } = useApi();
   return useAdminQuery(queryKeys.adminAudit, client.admin.audit);
+}
+
+export function useAdminUsers() {
+  const { client } = useApi();
+  return useAdminQuery(queryKeys.adminUsers, client.admin.admins);
+}
+
+export function useInviteAdmin() {
+  const { client } = useApi();
+  return useAdminMutation(
+    (input: InviteAdmin) => client.admin.inviteAdmin(input),
+    [[...queryKeys.adminUsers], [...queryKeys.adminAudit]],
+  );
+}
+
+export function useUpdateAdmin() {
+  const { client } = useApi();
+  return useAdminMutation(
+    ({ adminId, input }: { adminId: string; input: UpdateAdmin }) =>
+      client.admin.updateAdmin(adminId, input),
+    [[...queryKeys.adminUsers], [...queryKeys.adminAudit], [...queryKeys.adminMe]],
+  );
+}
+
+export function useRemoveAdmin() {
+  const { client } = useApi();
+  return useAdminMutation(
+    (adminId: string) => client.admin.removeAdmin(adminId),
+    [[...queryKeys.adminUsers], [...queryKeys.adminAudit]],
+  );
 }

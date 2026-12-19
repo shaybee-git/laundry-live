@@ -1,6 +1,10 @@
 import {
   API_ROUTES,
   AdminAuditLog,
+  AdminUser,
+  AdminUserList,
+  type InviteAdmin,
+  type UpdateAdmin,
   AdminCustomerList,
   AdminCustomerRow,
   AdminLedger,
@@ -33,6 +37,7 @@ import {
   type UpdateSettings,
   pathOf,
 } from '@dhulai/contracts';
+import { z } from 'zod';
 import type { Requester } from './transport';
 
 /** Admin app endpoints. Every one is role- and permission-checked on the server. */
@@ -101,6 +106,13 @@ export function adminEndpoints(request: Requester) {
       partners: () => request(AdminPartnerList, 'GET', API_ROUTES.adminPartners),
       ledger: () => request(AdminLedger, 'GET', API_ROUTES.adminLedger),
       audit: () => request(AdminAuditLog, 'GET', API_ROUTES.adminAudit),
+      admins: () => request(AdminUserList, 'GET', API_ROUTES.adminUsers),
+      inviteAdmin: (input: InviteAdmin) =>
+        request(AdminUser, 'POST', API_ROUTES.adminUsers, { body: input }),
+      updateAdmin: (adminId: string, input: UpdateAdmin) =>
+        request(AdminUser, 'PATCH', pathOf(API_ROUTES.adminUser, { adminId }), { body: input }),
+      removeAdmin: (adminId: string) =>
+        request(z.undefined(), 'DELETE', pathOf(API_ROUTES.adminUser, { adminId })),
     },
   };
 }

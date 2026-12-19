@@ -85,7 +85,7 @@ export const adminWebHandlers = [
   http.get(
     mockUrl(API_ROUTES.adminCustomers),
     guard(({ request }) => {
-      requireAdmin(request, 'orders');
+      requireAdmin(request, 'customers');
       const now = Date.now();
       const items = db.web.customers.map((record) => customerRow(record, now));
       const count = (segment: CustomerSegment) =>
@@ -103,7 +103,7 @@ export const adminWebHandlers = [
   http.post(
     mockUrl(API_ROUTES.adminCustomerBlock),
     guard(async ({ request, params }) => {
-      const admin = requireAdmin(request, 'orders');
+      const admin = requireAdmin(request, 'customers');
       const id = paramOf(params, 'customerId');
       const { blocked, reason } = await readBody(request, BlockCustomer);
       const record = db.web.customers.find((candidate) => candidate.id === id);
@@ -126,7 +126,7 @@ export const adminWebHandlers = [
   http.get(
     mockUrl(API_ROUTES.adminPromotions),
     guard(({ request }) => {
-      requireAdmin(request, 'catalog');
+      requireAdmin(request, 'promotions');
       return respond(AdminPromotionList, { items: db.web.promotions });
     }),
   ),
@@ -134,7 +134,7 @@ export const adminWebHandlers = [
   http.post(
     mockUrl(API_ROUTES.adminPromotions),
     guard(async ({ request }) => {
-      const admin = requireAdmin(request, 'catalog');
+      const admin = requireAdmin(request, 'promotions');
       const input = await readBody(request, CreatePromotion);
       if (db.web.promotions.some((promo) => promo.code === input.code)) {
         return apiError('CONFLICT', 'That code already exists.');
@@ -149,7 +149,7 @@ export const adminWebHandlers = [
   http.patch(
     mockUrl(API_ROUTES.adminPromotion),
     guard(async ({ request, params }) => {
-      const admin = requireAdmin(request, 'catalog');
+      const admin = requireAdmin(request, 'promotions');
       const id = paramOf(params, 'promotionId');
       const { active } = await readBody(request, UpdatePromotion);
       const promo = db.web.promotions.find((candidate) => candidate.id === id);
@@ -163,7 +163,7 @@ export const adminWebHandlers = [
   http.get(
     mockUrl(API_ROUTES.adminPartners),
     guard(({ request }) => {
-      requireAdmin(request, 'dispatch');
+      requireAdmin(request, 'partners');
       const orders = allOrders();
       const items = db.ops.vendors.map((vendor) => {
         const mine = orders.filter((order) => opsOf(order).vendorId === vendor.id);
