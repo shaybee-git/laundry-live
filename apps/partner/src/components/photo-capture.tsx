@@ -166,11 +166,14 @@ export function PhotoCapture({
             onPress={() => void pick()}
             testID="capture-pick"
           />
-          <View style={[styles.privacy, { borderColor: colors.rim }]}>
-            <Text variant="caption" tone="#9FB0D3" align="center">
-              {t('partner.capture.private')}
-            </Text>
-          </View>
+          {kind === 'bag_photo' ? null : (
+            // The verification-team note is about KYC photos, not bag photos.
+            <View style={[styles.privacy, { borderColor: colors.rim }]}>
+              <Text variant="caption" tone="#9FB0D3" align="center">
+                {t('partner.capture.private')}
+              </Text>
+            </View>
+          )}
         </View>
       </View>
     </Modal>

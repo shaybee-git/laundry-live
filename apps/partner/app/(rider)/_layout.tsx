@@ -8,7 +8,9 @@ import { useSession } from '@/lib/session';
 export default function RiderTabsLayout() {
   const t = useTranslations();
   const session = useSession();
-  if (!session.signedIn || session.role !== 'rider') return <Redirect href={ROUTES.start} />;
+  // Not '/': this group's index also resolves to '/', so redirecting there loops.
+  if (!session.signedIn) return <Redirect href={ROUTES.signIn} />;
+  if (session.role !== 'rider') return <Redirect href={ROUTES.vendorHome} />;
   return (
     <PartnerTabs
       tabs={[
