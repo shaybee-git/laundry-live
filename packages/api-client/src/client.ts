@@ -34,12 +34,14 @@ import {
   pathOf,
 } from '@dhulai/contracts';
 import { z } from 'zod';
+import { adminEndpoints } from './admin-client';
+import { partnerEndpoints } from './partner-client';
 import { type ApiTransport, createRequester } from './transport';
 
 const Empty = z.undefined();
 
 /**
- * One typed function per /v1 endpoint the customer app uses. In Phase 6 this
+ * One typed function per /v1 endpoint the apps use. In Phase 6 this
  * file is generated from the API's OpenAPI document; the signatures stay.
  */
 export function createApiClient(transport: ApiTransport) {
@@ -47,6 +49,8 @@ export function createApiClient(transport: ApiTransport) {
   const order = (orderId: string) => ({ orderId });
 
   return {
+    ...partnerEndpoints(request),
+    ...adminEndpoints(request),
     auth: {
       requestOtp: (phone: string) =>
         request(OtpRequested, 'POST', API_ROUTES.requestOtp, { body: { phone } }),

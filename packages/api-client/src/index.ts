@@ -10,3 +10,5 @@ export * from './react/basket';
 export * from './react/checkout';
 export * from './react/orders';
 export * from './react/account';
+export * from './react/partner';
+export * from './react/admin';
