@@ -3,6 +3,7 @@
  * admin web), merged into `en` under `web`. Marketing copy follows the
  * prototype's `w-land`; facts and prices follow master prompt §1 and §5.5.
  */
+import { webAdmin } from './en-web-admin';
 import { legalText } from './en-web-legal';
 export const web = {
   meta: {
@@ -108,6 +109,7 @@ export const web = {
     partners: 'Ride with Dhulai',
     rights: '© {year} Dhulai. Lahore, Pakistan.',
   },
+  admin: webAdmin,
   shop: {
     nav: 'Customer',
     book: 'Book',
