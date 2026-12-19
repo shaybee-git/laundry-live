@@ -25,6 +25,7 @@ const STATUS: Readonly<Record<ApiErrorCode, number>> = {
   SLOT_FULL: 409,
   ZONE_NOT_SERVED: 422,
   PAYMENT_DECLINED: 402,
+  CODE_INVALID: 400,
   INTERNAL: 500,
 };
 

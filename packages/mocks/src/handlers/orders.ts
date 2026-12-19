@@ -14,7 +14,6 @@ import {
 } from '@dhulai/contracts';
 import { http } from 'msw';
 import { deliveryWindow, slotWindow } from '../db/pricing';
-import { ITEMS } from '../db/seed';
 import { db } from '../db/store';
 import { basketView, chatOf, detailOf, queueRiderReply, summaryOf, trackingOf } from '../db/views';
 import { newId } from '../lib/ids';
@@ -66,8 +65,9 @@ export const orderHandlers = [
       requireSession(request);
       const order = findOrder(params);
       for (const line of order.lines) {
-        const item = ITEMS.find(
-          (candidate) => candidate.name === line.name && candidate.prices[line.service],
+        const item = db.items.find(
+          (candidate) =>
+            candidate.visible && candidate.name === line.name && candidate.prices[line.service],
         );
         if (!item) continue;
         const existing = db.basket.lines.find(

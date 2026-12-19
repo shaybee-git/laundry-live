@@ -2,7 +2,7 @@
   "name": "@dhulai/mocks",
   "version": "0.0.0",
   "private": true,
-  "description": "Mock /v1 API for Phases 3–5: MSW handlers with Lahore seed data, used in-process by the mobile apps and through a service worker on the web.",
+  "description": "Mock /v1 API for Phases 3\u20135: MSW handlers with Lahore seed data, used in-process by the mobile apps and through a service worker on the web.",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -15,7 +15,8 @@
   "scripts": {
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "server": "node --experimental-transform-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/mock-server.mjs"
   },
   "dependencies": {
     "@dhulai/contracts": "workspace:*",

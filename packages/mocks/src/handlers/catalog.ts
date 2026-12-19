@@ -1,7 +1,8 @@
 import { API_ROUTES, Catalog, FaqList, PriceRange, ServiceKey } from '@dhulai/contracts';
 import { http } from 'msw';
 import { z } from 'zod';
-import { CUSTOM_RANGES, FAQS, FREE_DELIVERY_FROM, ITEMS, SERVICES } from '../db/seed';
+import { CUSTOM_RANGES, FAQS, FREE_DELIVERY_FROM, SERVICES } from '../db/seed';
+import { db } from '../db/store';
 import { mockUrl, guard, readQuery, respond } from '../lib/http';
 
 /** Public: guests can browse the catalogue and help pages. */
@@ -9,7 +10,10 @@ export const catalogHandlers = [
   http.get(mockUrl(API_ROUTES.catalog), () =>
     respond(Catalog, {
       services: [...SERVICES],
-      items: [...ITEMS],
+      // Hidden items stay in old orders but leave the catalogue.
+      items: db.items
+        .filter((item) => item.visible)
+        .map(({ id, name, category, icon, prices }) => ({ id, name, category, icon, prices })),
       freeDeliveryFrom: FREE_DELIVERY_FROM,
     }),
   ),

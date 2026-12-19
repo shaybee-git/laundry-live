@@ -1,4 +1,5 @@
 import type {
+  AdminCatalogItem,
   Address,
   AppNotification,
   CareChip,
@@ -7,22 +8,24 @@ import type {
   Fabric,
   LedgerEntry,
   OrderDetail,
-  OrderStatus,
   QuoteStatus,
   ServiceKey,
-  TimeWindow,
 } from '@dhulai/contracts';
 import { seedId } from '../lib/ids';
 import { rs } from '../lib/money';
 import { addHours, karachiDay, karachiInstant, minutesAgo } from '../lib/time';
-import { STATUS_PROGRESS, slotId } from './pricing';
+import { createOps } from './ops-seed';
+import type { OpsState } from './ops-state';
+import { order, window } from './order-builder';
+import { slotId } from './pricing';
 import {
   ADDRESSES,
   CARE_PROFILE,
+  ITEMS,
+  SERVICES,
   ME,
   DELIVERY_CODE,
   PAYMENT_METHODS,
-  RIDER,
   chatOpening,
   itemId,
   ledger,
@@ -38,6 +41,7 @@ export interface StoredLine {
   custom: {
     name: string;
     fabric: Fabric;
+    notes: string;
     status: QuoteStatus;
     quotedPrice: number | null;
     /** When the simulated admin sends the quote. */
@@ -79,7 +83,23 @@ export interface MockState {
   idempotency: Map<string, unknown>;
   nextOrderNumber: number;
   nextTicket: number;
+  /** The catalogue, editable from the Admin app. */
+  items: AdminCatalogItem[];
+  ops: OpsState;
 }
+
+/**
+ * Mock behaviour that is not data. On one device there is no admin, so a
+ * simulated admin quotes custom pieces; the shared mock server turns that off
+ * so a real admin in the Admin app sends the quote.
+ */
+export const behaviour = { autoQuote: true };
+
+const turnaroundOf = (prices: AdminCatalogItem['prices']): 24 | 48 | 72 => {
+  const hours = SERVICES.filter((s) => prices[s.key] !== undefined).map((s) => s.turnaroundHours);
+  const longest = Math.max(24, ...hours);
+  return longest >= 72 ? 72 : longest >= 48 ? 48 : 24;
+};
 
 export const ORDER_IDS = {
   outForDelivery: seedId('order-10483'),
@@ -89,71 +109,6 @@ export const ORDER_IDS = {
   cancelled: seedId('order-10470'),
   ironing: seedId('order-10467'),
 } as const;
-
-function window(day: string, start: string, end: string): TimeWindow {
-  return { start: karachiInstant(day, start), end: karachiInstant(day, end) };
-}
-
-function order(
-  id: string,
-  number: string,
-  status: OrderStatus,
-  lines: OrderDetail['lines'],
-  {
-    promo,
-    ...extra
-  }: Partial<OrderDetail> & {
-    pickup: TimeWindow;
-    delivery: TimeWindow;
-    placedAt: string;
-    promo?: { code: string; discount: number };
-  },
-): OrderDetail {
-  const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-  const discount = promo?.discount ?? 0;
-  const total = subtotal - discount;
-  const pieces = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const services = [...new Set(lines.map((line) => line.service))];
-  const serviceName: Record<ServiceKey, string> = {
-    laundry: 'Wash & Fold',
-    dry_cleaning: 'Dry Cleaning',
-    ironing: 'Ironing',
-  };
-  const summary =
-    lines.length === 1 && lines[0]
-      ? `${lines[0].name} · ${serviceName[lines[0].service]}`
-      : `${pieces} pieces · ${services.map((s) => serviceName[s]).join(', ')}`;
-  return {
-    id,
-    number,
-    status,
-    pieces,
-    total,
-    summary,
-    etaMinutes: null,
-    progress: STATUS_PROGRESS[status],
-    myRating: null,
-    deliveredAt: null,
-    lines,
-    events: [{ status: 'PLACED', at: extra.placedAt }],
-    bill: {
-      subtotal,
-      deliveryFee: 0,
-      expressFee: 0,
-      discount,
-      credit: 0,
-      total,
-      promoCode: promo?.code ?? null,
-    },
-    payment: { kind: 'card', label: 'Visa •••• 4417', paid: true },
-    address: { label: 'Home', area: 'Gulberg III' },
-    rider: RIDER,
-    deliveryCode: null,
-    canCancel: false,
-    canReschedule: false,
-    ...extra,
-  };
-}
 
 function seedOrders(now: number): OrderDetail[] {
   const today = karachiDay(0, now);
@@ -343,6 +298,13 @@ function createState(now = Date.now()): MockState {
     idempotency: new Map(),
     nextOrderNumber: 10485,
     nextTicket: 2041,
+    items: ITEMS.map((item) => ({
+      ...item,
+      visible: true,
+      turnaroundHours: turnaroundOf(item.prices),
+      isNew: false,
+    })),
+    ops: createOps(now, [ORDER_IDS.outForDelivery, ORDER_IDS.awaitingPickup]),
   };
 }
 

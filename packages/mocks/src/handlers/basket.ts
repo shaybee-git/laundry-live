@@ -14,7 +14,6 @@ import {
 import { http } from 'msw';
 import { z } from 'zod';
 import { promosFor, slotWindow } from '../db/pricing';
-import { ITEMS } from '../db/seed';
 import { db } from '../db/store';
 import { basketView } from '../db/views';
 import { newId } from '../lib/ids';
@@ -51,8 +50,8 @@ export const basketHandlers = [
     mockUrl(API_ROUTES.basketItems),
     guard(async ({ request }) => {
       const { itemId, service, quantity } = await readBody(request, SetBasketItem);
-      const item = ITEMS.find((candidate) => candidate.id === itemId);
-      if (!item?.prices[service])
+      const item = db.items.find((candidate) => candidate.id === itemId);
+      if (!item?.visible || !item.prices[service])
         return apiError('NOT_FOUND', 'That item is not offered for this service.');
       const existing = db.basket.lines.find(
         (line) => line.itemId === itemId && line.service === service,
@@ -96,6 +95,7 @@ export const basketHandlers = [
         custom: {
           name: piece.name,
           fabric: piece.fabric,
+          notes: piece.notes,
           status: 'QUOTE_PENDING',
           quotedPrice: null,
           quoteAt: Date.now() + QUOTE_AFTER_MS,

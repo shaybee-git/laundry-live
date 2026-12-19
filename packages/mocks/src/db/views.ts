@@ -9,20 +9,19 @@ import type {
 import { deliveryWindow, priceBasket, slotWindow } from './pricing';
 import {
   CUSTOM_RANGES,
-  ITEMS,
   RIDER,
   RIDER_REPLIES,
   TRACK_DURATION_MS,
   TRACK_ROUTE,
   TRACK_START_ETA,
 } from './seed';
-import { type StoredLine, db } from './store';
+import { type StoredLine, behaviour, db } from './store';
 
 /** The simulated admin quotes custom pieces at the middle of the typical range. */
 function settleQuotes(now: number): void {
   for (const line of db.basket.lines) {
     const custom = line.custom;
-    if (custom?.status === 'QUOTE_PENDING' && now >= custom.quoteAt) {
+    if (behaviour.autoQuote && custom?.status === 'QUOTE_PENDING' && now >= custom.quoteAt) {
       const range = CUSTOM_RANGES[line.service];
       custom.status = 'QUOTED';
       custom.quotedPrice = Math.round((range.min + range.max) / 2 / 10_000) * 10_000;
@@ -49,7 +48,7 @@ function lineView(line: StoredLine): BasketLine {
       },
     };
   }
-  const item = ITEMS.find((candidate) => candidate.id === line.itemId);
+  const item = db.items.find((candidate) => candidate.id === line.itemId);
   const unit = item?.prices[line.service] ?? 0;
   return {
     id: line.id,
