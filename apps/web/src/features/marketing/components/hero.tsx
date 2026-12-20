@@ -76,7 +76,7 @@ export function Hero() {
         >
           <ShirtOrbit width={420} />
         </div>
-        <div className="relative z-[1] ml-auto w-full max-w-[340px] rounded-3xl bg-white/90 p-4 text-[#111C44] shadow-[0_20px_50px_rgba(14,26,61,0.35)] dark:bg-[#111A33]/90 dark:text-white">
+        <div className="relative z-[1] ml-auto w-full max-w-[340px] rounded-3xl bg-white p-4 text-[#111C44] shadow-[0_20px_50px_rgba(14,26,61,0.35)] dark:bg-[#111A33] dark:text-white">
           <PriceCalculator />
         </div>
       </div>

@@ -35,7 +35,7 @@ function ProfileMenu() {
         {initials}
       </button>
       {open && me ? (
-        <div className="absolute end-0 top-13 z-30 flex w-64 flex-col gap-1 rounded-[20px] border border-rim bg-card p-4 shadow-[0_20px_50px_rgba(14,26,61,0.2)]">
+        <div className="absolute end-0 top-13 z-30 flex w-64 flex-col gap-1 rounded-[20px] border border-rim bg-field p-4 shadow-[0_20px_50px_rgba(14,26,61,0.25)]">
           <span className="font-bold text-ink">{me.name}</span>
           <span className="text-caption text-muted">{me.email}</span>
           <span className="text-caption font-semibold text-primary">{tRole(me.role)}</span>
