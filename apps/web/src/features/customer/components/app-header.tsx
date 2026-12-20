@@ -38,6 +38,7 @@ export function AppHeader() {
             <Link
               key={link.key}
               href={link.href}
+              aria-label={t(link.key)}
               aria-current={active(link.href) ? 'page' : undefined}
               className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-[15px] font-semibold text-muted hover:text-ink aria-[current=page]:bg-tint-1 aria-[current=page]:text-primary"
             >

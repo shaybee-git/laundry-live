@@ -1,4 +1,4 @@
-import { Icon, StatusPill } from '@dhulai/ui-web';
+import { Icon } from '@dhulai/ui-web';
 import { getTranslations } from 'next-intl/server';
 import { PartnerEnquiryForm } from '../components/partner-enquiry-form';
 
@@ -25,7 +25,7 @@ export async function PartnersScreen() {
           <h2 id="rider-title" className="m-0 font-display text-[28px] font-bold">
             {t('riderTitle')}
           </h2>
-          <p className="m-0 opacity-85">{t('riderBody')}</p>
+          <p className="m-0">{t('riderBody')}</p>
           <ol className="m-0 flex list-none flex-col gap-3 p-0">
             {steps.map((step, i) => (
               <li key={step} className="flex items-center gap-3">
@@ -36,8 +36,8 @@ export async function PartnersScreen() {
               </li>
             ))}
           </ol>
-          <span className="self-start">
-            <StatusPill tone="info" label={t('riderCta')} />
+          <span className="inline-flex h-[26px] items-center self-start rounded-pill bg-white px-2.5 text-[12px] font-semibold text-[#315CF5]">
+            {t('riderCta')}
           </span>
         </section>
         <section aria-labelledby="laundry-title" className="flex flex-col gap-5">

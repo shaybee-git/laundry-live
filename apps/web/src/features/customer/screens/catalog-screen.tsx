@@ -62,7 +62,7 @@ export function CatalogScreen() {
             return (
               <>
                 <div
-                  role="tablist"
+                  role="group"
                   aria-label={t('catalog.services')}
                   className="flex flex-wrap gap-2"
                 >
