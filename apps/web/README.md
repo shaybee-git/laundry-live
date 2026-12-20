@@ -7,6 +7,7 @@ Dhulai website: marketing pages, customer web app and admin panel (from Phase 5)
 ```bash
 pnpm dev        # http://localhost:3000
 pnpm build && pnpm start
+pnpm test:e2e   # Playwright: builds, starts on :3100, runs desktop (1440) + mobile (360)
 ```
 
 ## Environment
