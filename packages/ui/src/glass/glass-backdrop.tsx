@@ -1,6 +1,6 @@
 import { MOTION, THEMES, type ThemeName } from '@dhulai/tokens';
 import { BlurTargetView } from 'expo-blur';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -120,4 +120,46 @@ export function GlassBackdrop({ still = false }: GlassBackdropProps) {
   );
 }
 
-const styles = StyleSheet.create({ blob: { position: 'absolute' } });
+export interface ScreenBackdropProps {
+  children: ReactNode;
+  /** Freeze the drift (screenshots, tests). Reduce Motion freezes it too. */
+  still?: boolean;
+}
+
+/**
+ * The same field and blobs, painted inside one screen. Navigators wrap every
+ * screen in it (`screenLayout`), so a screen is solid while it slides in and
+ * the one below never shows through it.
+ */
+export function ScreenBackdrop({ children, still = false }: ScreenBackdropProps) {
+  const { scheme } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const dark = useSharedValue(scheme === 'dark' ? 1 : 0);
+
+  useEffect(() => {
+    const target = scheme === 'dark' ? 1 : 0;
+    dark.value = reduceMotion
+      ? target
+      : withTiming(target, { duration: THEME_FADE_MS, easing: Easing.bezier(...MOTION.easeOut) });
+  }, [scheme, reduceMotion, dark]);
+
+  const darkLayer = useAnimatedStyle(() => ({ opacity: dark.value }));
+  const animate = !still && !reduceMotion;
+
+  return (
+    <View style={styles.screen}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <AmbientLayer theme="light" animate={animate && scheme === 'light'} />
+        <Animated.View style={[StyleSheet.absoluteFill, darkLayer]}>
+          <AmbientLayer theme="dark" animate={animate && scheme === 'dark'} />
+        </Animated.View>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  blob: { position: 'absolute' },
+  screen: { flex: 1, overflow: 'hidden' },
+});
