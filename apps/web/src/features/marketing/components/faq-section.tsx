@@ -16,11 +16,11 @@ export function FaqSection() {
     >
       <h2
         id="faq-title"
-        className="m-0 mb-8 font-display text-[32px] leading-[1.1] font-bold text-ink md:text-[44px]"
+        className="m-0 mb-8 text-center font-display text-[32px] leading-[1.1] font-bold text-ink md:text-[44px]"
       >
         {t('title')}
       </h2>
-      <div className="flex max-w-[820px] flex-col gap-3">
+      <div className="mx-auto flex w-full max-w-[820px] flex-col gap-3">
         {faqs.data
           ? faqs.data.items.map((faq) => (
               <details

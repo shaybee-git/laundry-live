@@ -74,8 +74,10 @@ export const web = {
   download: {
     title: 'Get the Dhulai app',
     body: 'Book, pay and track from your phone. Live push updates when your rider is close.',
-    ios: 'Download on the App Store',
-    android: 'Get it on Google Play',
+    iosLead: 'Download on the',
+    ios: 'App Store',
+    androidLead: 'Get it on',
+    android: 'Google Play',
     soon: 'Coming soon',
   },
   faq: {
