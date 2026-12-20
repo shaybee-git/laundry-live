@@ -1,7 +1,7 @@
 import { IconButton, LargeTitleScroll } from '@dhulai/ui';
 import { router } from 'expo-router';
 import { type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { ROUTES } from '@/constants/routes';
 import { OfflineBanner } from './offline-banner';
@@ -49,7 +49,9 @@ export function Screen({
 }: ScreenProps) {
   const bottom = bottomInset ?? (footer ? 190 : 130);
   return (
-    <View style={styles.root}>
+    // Edge-to-edge Android no longer resizes the window for the keyboard, so the
+    // screen makes room itself: the scroll area shrinks and the footer rides up.
+    <KeyboardAvoidingView behavior="padding" style={styles.root}>
       <LargeTitleScroll
         title={title}
         barTitle={barTitle}
@@ -64,7 +66,7 @@ export function Screen({
       </LargeTitleScroll>
       {footer}
       <OfflineBanner />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -11,7 +11,7 @@ export interface MockOptions {
 }
 
 export const DEFAULT_MOCK_OPTIONS: MockOptions = {
-  latency: { min: 250, max: 650 },
+  latency: { min: 80, max: 220 },
   failureRate: 0,
 };
 
