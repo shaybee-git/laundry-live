@@ -52,7 +52,7 @@ function apiTransport(kind: SessionKind): ApiTransport {
   };
 }
 
-/** Customer web app and the marketing pages (catalogue, price calculator). */
+/** Customer web app and the marketing pages (catalogue, FAQs). */
 export const customerApi = createApiClient(apiTransport('customer'));
 
 /** Admin web. */
