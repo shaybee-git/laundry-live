@@ -1,4 +1,3 @@
-import type { PartnerOtpPurpose, PartnerRole } from '@dhulai/contracts';
 import type { Href } from 'expo-router';
 
 /** Every screen path in one place (prototype screen names in comments). */
@@ -6,8 +5,9 @@ export const ROUTES = {
   start: '/',
   // p-auth
   signIn: '/sign-in',
-  verify: (phone: string, role: PartnerRole, purpose: PartnerOtpPurpose) =>
-    ({ pathname: '/verify', params: { phone, role, purpose } }) as const,
+  verify: (email: string) => ({ pathname: '/verify', params: { email } }) as const,
+  forgotPassword: '/forgot-password',
+  resetPassword: (token: string) => ({ pathname: '/reset-password', params: { token } }) as const,
   // r-reg, r-pending
   register: '/register',
   application: '/application',

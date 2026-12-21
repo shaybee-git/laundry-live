@@ -1,4 +1,4 @@
-import { useApplyAsRider, usePartnerRequestOtp } from '@dhulai/api-client';
+import { ApiError, useApplyAsRider, usePartnerSignUp } from '@dhulai/api-client';
 import { Button, Text, useTheme } from '@dhulai/ui';
 import { normalizePkMobile } from '@dhulai/utils';
 import { router } from 'expo-router';
@@ -18,33 +18,44 @@ import { type DraftError, toApplication, validateStep } from '../utils/validate'
 
 const STEPS = ['details', 'selfie', 'cnic', 'vehicle'] as const;
 
-/** Become a rider in four steps (prototype `r-reg`); the phone is verified after step 1. */
+/**
+ * Become a rider in four steps (prototype `r-reg`). Step 1 creates the account
+ * (mobile, email, password; the email is confirmed by a code, no SMS).
+ */
 export function RegistrationScreen() {
   const t = useTranslations();
   const { colors } = useTheme();
   const session = useSession();
-  const stored = useDraft();
-  const requestOtp = usePartnerRequestOtp();
+  const draft = useDraft();
+  const signUp = usePartnerSignUp();
   const apply = useApplyAsRider();
   const [error, setError] = useState<DraftError | 'server' | null>(null);
-  // A rider already signed in (verified phone, no application yet, or declined) skips the code.
+  const [fieldErrors, setFieldErrors] = useState<{ phone?: string; email?: string }>({});
+  // A rider already signed in (no application yet, or declined) has an account.
   const signedInRider = session.signedIn && session.role === 'rider';
-  // Their phone comes from the session.
-  const draft =
-    signedInRider && session.phone ? { ...stored, phone: session.phone.slice(3) } : stored;
+  const needsAccount = !signedInRider && !draft.accountCreated;
   const step = draft.step;
 
   const next = () => {
-    const problem = validateStep(step, draft);
+    const problem = validateStep(step, draft, step === 0 && needsAccount);
     setError(problem);
+    setFieldErrors({});
     if (problem) return;
-    if (step === 0 && !draft.phoneVerified && !signedInRider) {
+    if (step === 0 && needsAccount) {
       const phone = normalizePkMobile(draft.phone) ?? '';
-      requestOtp.mutate(
-        { phone, role: 'rider', purpose: 'register' },
+      const email = draft.email.trim().toLowerCase();
+      signUp.mutate(
+        { phone, email, password: draft.password },
         {
-          onSuccess: () => router.push(ROUTES.verify(phone, 'rider', 'register')),
-          onError: () => setError('server'),
+          onSuccess: () => router.push(ROUTES.verify(email)),
+          onError: (e) => {
+            const code = e instanceof ApiError ? e.code : null;
+            if (code === 'PHONE_TAKEN') setFieldErrors({ phone: t('auth.phoneTaken') });
+            else if (code === 'EMAIL_TAKEN') setFieldErrors({ email: t('auth.emailTaken') });
+            // A code went out under a minute ago: carry on with that one.
+            else if (code === 'RATE_LIMITED') router.push(ROUTES.verify(email));
+            else setError('server');
+          },
         },
       );
       return;
@@ -66,7 +77,7 @@ export function RegistrationScreen() {
 
   const message = error
     ? error === 'server'
-      ? t(step === 0 ? 'partner.auth.alreadyRider' : 'app.errorBody')
+      ? t('app.errorBody')
       : t(`partner.register.errors.${error}`)
     : undefined;
 
@@ -94,7 +105,12 @@ export function RegistrationScreen() {
       }
       footer={
         <ScreenFooter>
-          {message && error !== 'cnic' && error !== 'account' ? (
+          {message &&
+          error !== 'cnic' &&
+          error !== 'account' &&
+          error !== 'phone' &&
+          error !== 'email' &&
+          error !== 'password' ? (
             <Text
               variant="caption"
               weight={600}
@@ -121,7 +137,7 @@ export function RegistrationScreen() {
               <Button
                 title={t(step < 3 ? 'partner.register.continue' : 'partner.register.submit')}
                 fullWidth
-                loading={requestOtp.isPending || apply.isPending}
+                loading={signUp.isPending || apply.isPending}
                 onPress={next}
                 testID="reg-next"
               />
@@ -130,7 +146,18 @@ export function RegistrationScreen() {
         </ScreenFooter>
       }
     >
-      {step === 0 ? <DetailsStep draft={draft} phoneLocked={signedInRider} /> : null}
+      {step === 0 ? (
+        <DetailsStep
+          draft={draft}
+          needsAccount={needsAccount}
+          errors={{
+            ...fieldErrors,
+            ...(error === 'phone' ? { phone: message } : {}),
+            ...(error === 'email' ? { email: message } : {}),
+            ...(error === 'password' ? { password: message } : {}),
+          }}
+        />
+      ) : null}
       {step === 1 ? <SelfieStep draft={draft} /> : null}
       {step === 2 ? (
         <CnicStep draft={draft} error={error === 'cnic' ? message : undefined} />

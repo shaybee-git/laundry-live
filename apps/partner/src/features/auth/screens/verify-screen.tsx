@@ -1,7 +1,5 @@
-import { usePartnerRequestOtp, usePartnerVerifyOtp } from '@dhulai/api-client';
-import type { PartnerOtpPurpose, PartnerRole } from '@dhulai/contracts';
+import { usePartnerResendSignUpCode, usePartnerVerifySignUp } from '@dhulai/api-client';
 import { Button, OtpInput, Text, useTheme } from '@dhulai/ui';
-import { formatPkMobile } from '@dhulai/utils';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -9,30 +7,30 @@ import { useTranslations } from 'use-intl';
 import { Screen } from '@/components/screen';
 import { ScreenFooter } from '@/components/screen-footer';
 import { Tile } from '@/components/tile';
-import { ROUTES } from '@/constants/routes';
-import { markPhoneVerified } from '@/features/registration';
+import { markAccountCreated } from '@/features/registration';
 import { useRiderDarkDefault } from '@/hooks/use-rider-theme';
-import { simulatedSmsCode } from '@/lib/api';
+import { simulatedEmailCode } from '@/lib/api';
 import { startSession } from '@/lib/session';
 import { useAuthError } from '../hooks/use-auth-error';
 
-const CODE_LENGTH = 4;
+const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
-const AUTOFILL_STEP_MS = 380;
+const AUTOFILL_STEP_MS = 260;
 
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-type Params = { phone: string; role: PartnerRole; purpose: PartnerOtpPurpose };
-
-/** Enter the SMS code. The server checks it; the mock "auto-fills" it like SMS Retriever. */
+/**
+ * Rider sign-up: enter the code emailed to confirm the address. The server
+ * creates the account only when it accepts the code. No SMS is ever sent.
+ */
 export function VerifyScreen() {
   const t = useTranslations();
   const { colors } = useTheme();
-  const { phone = '', role = 'rider', purpose = 'sign_in' } = useLocalSearchParams<Params>();
-  const verify = usePartnerVerifyOtp();
-  const resend = usePartnerRequestOtp();
-  const authError = useAuthError();
+  const { email = '' } = useLocalSearchParams<{ email: string }>();
+  const verify = usePartnerVerifySignUp();
+  const resend = usePartnerResendSignUpCode();
+  const authError = useAuthError('code');
   const riderDark = useRiderDarkDefault();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | undefined>();
@@ -45,8 +43,8 @@ export function VerifyScreen() {
   }, [wait]);
 
   useEffect(() => {
-    if (!simulatedSmsCode) return;
-    const digits = simulatedSmsCode;
+    if (!simulatedEmailCode) return;
+    const digits = simulatedEmailCode;
     let i = 0;
     const timer = setInterval(() => {
       i += 1;
@@ -60,18 +58,13 @@ export function VerifyScreen() {
     if (code.length !== CODE_LENGTH || verify.isPending) return;
     setError(undefined);
     verify.mutate(
-      { phone, role, purpose, code },
+      { email, code },
       {
         onSuccess: (session) => {
-          startSession(session.partnerId, session.role, phone);
+          startSession(session.partnerId, session.role, null);
           if (session.role === 'rider') riderDark();
-          if (purpose === 'register') {
-            markPhoneVerified();
-            router.back();
-          } else {
-            if (router.canDismiss()) router.dismissAll();
-            router.replace(ROUTES.start);
-          }
+          markAccountCreated();
+          router.back();
         },
         onError: (e) => {
           setError(authError(e));
@@ -82,20 +75,17 @@ export function VerifyScreen() {
   };
 
   const again = () =>
-    resend.mutate(
-      { phone, role, purpose },
-      {
-        onSuccess: (sent) => setWait(sent.resendInSeconds),
-        onError: (e) => setError(authError(e)),
-      },
-    );
+    resend.mutate(email, {
+      onSuccess: (sent) => setWait(sent.resendInSeconds),
+      onError: (e) => setError(authError(e)),
+    });
 
   const complete = code.length === CODE_LENGTH;
 
   return (
     <Screen
       title={t('auth.enterCode', { length: CODE_LENGTH })}
-      barTitle={t('auth.verifyTitle')}
+      barTitle={t('auth.verifyEmailTitle')}
       above={
         <Tile
           icon="chat"
@@ -109,7 +99,7 @@ export function VerifyScreen() {
       footer={
         <ScreenFooter>
           <Button
-            title={t('auth.verify')}
+            title={t('auth.verifyCreate')}
             fullWidth
             disabled={!complete}
             loading={verify.isPending}
@@ -120,10 +110,10 @@ export function VerifyScreen() {
       }
     >
       <Text tone="muted">
-        {t.rich('auth.sentTo', {
-          phone: phone ? formatPkMobile(phone, 'international') : '',
+        {t.rich('auth.sentToEmail', {
+          email,
           b: (chunks) => (
-            <Text key="phone" weight={700}>
+            <Text key="email" weight={700}>
               {chunks}
             </Text>
           ),
@@ -133,7 +123,7 @@ export function VerifyScreen() {
         value={code}
         onChange={setCode}
         length={CODE_LENGTH}
-        autoFocus={!simulatedSmsCode}
+        autoFocus={!simulatedEmailCode}
         testID="otp"
       />
       <View style={styles.status} accessibilityLiveRegion="polite">

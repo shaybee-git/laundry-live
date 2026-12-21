@@ -1,5 +1,11 @@
 import { type ApiTransport, createApiClient } from '@dhulai/api-client';
-import { MOCK_ORIGIN, MOCK_OTP, mockFetch, mockPartnerAuthorization } from '@dhulai/mocks';
+import {
+  MOCK_EMAIL_CODE,
+  MOCK_ORIGIN,
+  mockFetch,
+  mockLastEmail,
+  mockPartnerAuthorization,
+} from '@dhulai/mocks';
 import { endSession, getSession } from '@/lib/session';
 import { env } from './env';
 
@@ -37,5 +43,13 @@ const transports: Record<typeof env.mocks, ApiTransport> = {
 
 export const api = createApiClient(transports[env.mocks]);
 
-/** With the mock API there is no SMS; the verify screen types this in like SMS auto-fill. */
-export const simulatedSmsCode: string | null = env.mocks === 'off' ? null : MOCK_OTP;
+/** With the mock API there is no mailbox; the verify screen types the sign-up code in for you. */
+export const simulatedEmailCode: string | null = env.mocks === 'off' ? null : MOCK_EMAIL_CODE;
+
+/**
+ * The reset link the in-app mock just "emailed", so testers can open it.
+ * Null with the real API or the shared mock server: the link only arrives by email.
+ */
+export function testResetToken(email: string): string | null {
+  return env.mocks === 'app' ? mockLastEmail(email, 'reset_link') : null;
+}

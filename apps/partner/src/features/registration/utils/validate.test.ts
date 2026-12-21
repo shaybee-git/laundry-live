@@ -10,8 +10,10 @@ const complete: RegistrationDraft = {
   step: 3,
   name: 'Hamid Raza',
   phone: '312 445 7788',
+  email: 'hamid.raza@example.com',
+  password: 'Ride2026',
   zone: 'Gulberg',
-  phoneVerified: true,
+  accountCreated: true,
   selfie: photo('SELFIE'),
   cnic: '35202 1234567 1',
   cnicFront: photo('FRONT'),
@@ -32,10 +34,14 @@ describe('rider registration validation', () => {
     expect(formatCnic('ABCDE-1234567-1')).toBeNull();
   });
 
-  it('needs a name and a valid mobile number on step 1', () => {
+  it('needs a name, and a mobile, email and strong password for a new account, on step 1', () => {
     expect(validateStep(0, { ...complete, name: 'Al' })).toBe('name');
-    expect(validateStep(0, { ...complete, phone: '12345' })).toBe('phone');
-    expect(validateStep(0, complete)).toBeNull();
+    expect(validateStep(0, { ...complete, phone: '12345' }, true)).toBe('phone');
+    expect(validateStep(0, { ...complete, email: 'hamid@' }, true)).toBe('email');
+    expect(validateStep(0, { ...complete, password: 'password' }, true)).toBe('password');
+    expect(validateStep(0, complete, true)).toBeNull();
+    // A rider who already has an account only adds their name and zone.
+    expect(validateStep(0, { ...complete, phone: '', email: '', password: '' })).toBeNull();
   });
 
   it('needs the live selfie on step 2', () => {

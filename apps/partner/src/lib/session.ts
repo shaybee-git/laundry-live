@@ -41,11 +41,12 @@ function emit(next: SessionState): void {
   for (const listener of listeners) listener();
 }
 
-export function startSession(partnerId: string, role: PartnerRole, phone: string): void {
+export function startSession(partnerId: string, role: PartnerRole, phone: string | null): void {
   const s = storage();
   s.set(STORAGE_KEYS.partnerId, partnerId);
   s.set(STORAGE_KEYS.role, role);
-  s.set(STORAGE_KEYS.phone, phone);
+  if (phone) s.set(STORAGE_KEYS.phone, phone);
+  else s.remove(STORAGE_KEYS.phone);
   emit({ signedIn: true, partnerId, role, phone });
 }
 

@@ -21,13 +21,13 @@ pnpm dev                 # Metro on port 8082
 
 ## Mock API (Phases 4–5)
 
-In development every API call is answered by `@dhulai/mocks` (`src/lib/api.ts`); the SMS code is filled in for you. Seeded accounts:
+In development every API call is answered by `@dhulai/mocks` (`src/lib/api.ts`). Sign in with the email or the number and the password `Dhulai2026`; no code is sent. Seeded accounts:
 
-| Role            | Number               | State                                 |
-| --------------- | -------------------- | ------------------------------------- |
-| Rider           | 0301 774 0112        | Bilal Ahmed, approved, tasks waiting  |
-| Laundry partner | 0321 557 1200        | Sparkle Laundry, bags at every stage  |
-| New rider       | any other 03… number | "Register with CNIC" runs the 4 steps |
+| Role            | Email or number                            | State                                                     |
+| --------------- | ------------------------------------------ | --------------------------------------------------------- |
+| Rider           | bilal.ahmed@example.com, 0301 774 0112     | Bilal Ahmed, approved, tasks waiting                      |
+| Laundry partner | sparkle.laundry@example.com, 0321 557 1200 | Sparkle Laundry, bags at every stage                      |
+| New rider       | any unused 03… number and email            | "Register with CNIC": the emailed code fills in by itself |
 
 ## Cross-app loop (shared mock server)
 

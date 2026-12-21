@@ -6,13 +6,16 @@ export interface Photo {
   uploadId: string;
 }
 
-/** What the rider has filled in so far; kept while they verify their phone. */
+/** What the rider has filled in so far; kept in memory while they verify their email. */
 export interface RegistrationDraft {
   step: number;
   name: string;
   phone: string;
+  email: string;
+  /** Held only until the account is created, then cleared; never stored on the device. */
+  password: string;
   zone: Zone;
-  phoneVerified: boolean;
+  accountCreated: boolean;
   selfie: Photo | null;
   cnic: string;
   cnicFront: Photo | null;
@@ -28,8 +31,10 @@ const EMPTY: RegistrationDraft = {
   step: 0,
   name: '',
   phone: '',
+  email: '',
+  password: '',
   zone: 'Gulberg',
-  phoneVerified: false,
+  accountCreated: false,
   selfie: null,
   cnic: '',
   cnicFront: null,
@@ -51,8 +56,9 @@ export function updateDraft(next: Partial<RegistrationDraft>): void {
 
 export const resetDraft = () => updateDraft(EMPTY);
 
-/** Called by the verify screen once the server has checked the code. */
-export const markPhoneVerified = () => updateDraft({ phoneVerified: true, step: 1 });
+/** Called by the verify screen once the server has checked the emailed code. */
+export const markAccountCreated = () =>
+  updateDraft({ accountCreated: true, password: '', step: 1 });
 
 export function useDraft(): RegistrationDraft {
   return useSyncExternalStore(
