@@ -1,0 +1,85 @@
+# Costs, quotas and budgets
+
+Part of the backend architecture (`BACKEND_ARCHITECTURE.md`). **Not everything is free.** This file shows:
+
+- which services cost nothing
+- which need the pay-as-you-go **Blaze** plan (a billing account with a card) even when usage stays inside the no-cost allowance
+- which are paid outside Google
+
+**Figures are approximate**, written from Firebase and Google Cloud pricing as known on 2026-12-21. Prices differ by region and change over time. **Before staging is created (Phase 6, task 1), re-check every figure** on `firebase.google.com/pricing` and the linked Google Cloud pages, and update this file.
+
+## 1. Plans in one line each
+
+- **Spark (free):** no card, hard limits, and several services we need are not available on it.
+- **Blaze (pay as you go):** a card on a Google Cloud billing account. It includes the same no-cost allowance as Spark for most products, then bills per use. **There is no automatic spending cap. Budgets only send alerts** (§5).
+
+**Dhulai needs Blaze for staging and production** because Cloud Functions, Cloud Storage (since February 2026), Cloud Tasks/Scheduler, Secret Manager and App Hosting all require it. Development needs no plan at all: the Emulator Suite runs locally under the `demo-dhulai` project ID.
+
+## 2. Service by service
+
+| Service                                                    | Plan needed                                       | No-cost allowance (per project unless noted)                                                                                   | What we pay after that (approx.)                                                                            | Dhulai's use and how we keep it low                                                                                                                        |
+| ---------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Firebase Authentication (email, custom tokens)             | Spark or Blaze                                    | Free for these providers                                                                                                       | n/a                                                                                                         | All accounts.                                                                                                                                              |
+| Authentication with Identity Platform (blocking functions) | Blaze (upgrade in console)                        | About 50,000 monthly active users at no cost (verify tier)                                                                     | Per MAU above the tier                                                                                      | Needed for `beforeUserSignedIn` (lockout, ban check). Far below the tier at launch.                                                                        |
+| SMS / phone auth                                           | n/a                                               | n/a                                                                                                                            | n/a                                                                                                         | **Not used** (A1).                                                                                                                                         |
+| Cloud Firestore                                            | Spark or Blaze                                    | Daily: 50,000 reads, 20,000 writes, 20,000 deletes; 1 GiB stored; about 10 GiB/month outbound                                  | Roughly $0.03–0.06 per 100k reads, $0.09–0.18 per 100k writes; about $0.15–0.18/GiB-month stored            | Read models (`catalog/published`, `stats/*`), cached reads, listeners only on live screens. **The allowance covers one `(default)` database per project.** |
+| Firestore PITR and scheduled backups                       | Blaze                                             | none                                                                                                                           | Billed per GiB of retained data (similar to storage price)                                                  | Production only; small while data is small.                                                                                                                |
+| Realtime Database                                          | Spark or Blaze                                    | 1 GB stored, 10 GB/month downloaded                                                                                            | About $5/GB-month stored, $1/GB downloaded                                                                  | Latest rider location only, at most 1 write every 10–15 s while on a job.                                                                                  |
+| Cloud Functions (2nd gen, on Cloud Run)                    | **Blaze**                                         | Monthly, per billing account: 2 million requests, 180,000 vCPU-seconds, 360,000 GiB-seconds                                    | Per request, CPU and memory time above that                                                                 | 256 MiB, min instances 0, concurrency on. **`minInstances: 1` costs money all month** (about $5–10/instance); off at launch.                               |
+| Cloud Build + Artifact Registry                            | **Blaze** (used by Functions/App Hosting deploys) | Build minutes free tier; Artifact Registry 0.5 GB free                                                                         | About $0.10/GB-month of container images over 0.5 GB                                                        | Set an image clean-up policy so old function images are deleted. Expect cents a month.                                                                     |
+| Cloud Tasks                                                | **Blaze**                                         | 1 million operations/month                                                                                                     | Per million above that                                                                                      | Payment-timeout checks, slot-hold release, delayed pushes.                                                                                                 |
+| Cloud Scheduler (scheduled functions)                      | **Blaze**                                         | 3 jobs per billing account                                                                                                     | About $0.10 per job per month                                                                               | About 4 jobs per project (reconciliation, daily stats, sweep, statements) × 2 projects ≈ **$0.50/month**.                                                  |
+| Cloud Storage for Firebase                                 | **Blaze (required since Feb 2026)**               | Default bucket in `us-central1`/`us-east1`/`us-west1`: about 5 GB stored, 1 GB/day download, 20k uploads and 50k downloads/day | About $0.02–0.03/GB-month, about $0.12/GB download                                                          | Catalogue images (small WebP), KYC, proofs, chat photos. A bucket in an Asian region has **no** no-cost allowance (decision F5).                           |
+| Firebase Cloud Messaging                                   | Spark or Blaze                                    | Free, no published limit for normal use                                                                                        | n/a                                                                                                         | All push.                                                                                                                                                  |
+| App Check                                                  | Spark or Blaze                                    | Play Integrity standard requests: 10,000/day; App Attest free; reCAPTCHA v3 free                                               | Play Integrity above 10k/day needs a quota request; reCAPTCHA Enterprise per assessment above its free tier | Token refresh is cached by the SDK (about every hour), not per call.                                                                                       |
+| Google Analytics, Crashlytics, Remote Config               | Spark or Blaze                                    | Free                                                                                                                           | n/a (BigQuery export is billed separately)                                                                  | Product analytics, mobile crashes, feature flags.                                                                                                          |
+| Secret Manager                                             | **Blaze**                                         | 6 active secret versions and 10,000 access operations per month (per billing account)                                          | About $0.06 per active version per month                                                                    | About 6 secrets × 2 projects = 12 versions ≈ **$0.40/month**. Functions read secrets once per instance start.                                              |
+| Cloud Logging / Error Reporting                            | Blaze (comes with Functions)                      | 50 GiB logs/project/month; Error Reporting free                                                                                | About $0.50/GiB over 50 GiB                                                                                 | Structured, short logs; no request-body logging.                                                                                                           |
+| Firebase App Hosting (Next.js website)                     | **Blaze**                                         | No-cost allowance through the underlying Cloud Run / Cloud Build / bandwidth tiers                                             | Cloud Run time and outbound bandwidth above the tiers                                                       | Marketing pages are mostly static and cached by the CDN.                                                                                                   |
+| BigQuery (optional, Phase 10)                              | Blaze                                             | 10 GB storage and 1 TB queries/month                                                                                           | Per GB stored and per TB scanned                                                                            | Only if Firestore aggregates are not enough for reports.                                                                                                   |
+
+## 3. Paid outside Google
+
+| Service                         | Free allowance                                                                                                                | Paid                                                                                         | Use                                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Safepay**                     | No monthly fee is documented                                                                                                  | A fee per transaction under the owner's merchant agreement (not published; ask Safepay, Q10) | Card / wallet payments, refunds                                                                             |
+| **Brevo** or **Resend**         | Brevo about 300 emails/day; Resend about 3,000/month (100/day)                                                                | Monthly plans when volume grows                                                              | Sign-up codes, admin codes, reset links, receipts, alerts. Needs a verified sender domain (SPF/DKIM/DMARC). |
+| Google Maps Platform (optional) | Maps SDK for Android/iOS map display: free. Places Autocomplete, Geocoding and Routes: a monthly free number of calls per SKU | Per 1,000 calls above that                                                                   | Off by default. If on: Places session tokens, geocode only on save, Routes only for ETA on an active job.   |
+| Domain (`dhulai.pk`)            | none                                                                                                                          | Yearly registration                                                                          | Website, email sender, reset links, App Links                                                               |
+| Apple Developer Program         | none                                                                                                                          | Yearly fee                                                                                   | iOS apps (APNs key for FCM)                                                                                 |
+| Google Play Console             | none                                                                                                                          | One-time fee                                                                                 | Android apps                                                                                                |
+
+## 4. Estimates (assumptions stated; staging + production together)
+
+| Stage               | Assumptions                                                                     | Estimated monthly cost                                                |
+| ------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Development         | Emulator Suite only                                                             | **$0**                                                                |
+| Staging             | A few testers, Safepay sandbox                                                  | **About $0–2** (Scheduler, Secret Manager, image storage)             |
+| Launch (production) | Up to about 1,000 orders/month, 2,000 customers, 20 riders active in the day    | **About $1–10**, mostly inside the allowances                         |
+| Growth              | About 10,000 orders/month, 15,000 customers, 80 riders                          | **About $15–60**, mainly Firestore reads, Functions CPU and bandwidth |
+| Not included        | Safepay fees, email plans beyond free, Maps beyond free, store accounts, domain | See §3                                                                |
+
+Biggest cost risks, in order:
+
+1. Firestore listeners on screens that do not need live data.
+2. Unbounded queries in admin lists.
+3. GPS written too often.
+4. `minInstances` left on.
+5. Maps calls per keystroke.
+6. Logs with large payloads.
+
+Every one has a rule in `BACKEND_ARCHITECTURE.md` §8.
+
+## 5. Budgets and alerts (set before production goes live; Phase 6 for staging)
+
+- **Billing account budgets:**
+  - Staging: $5/month, with alerts at 50%, 90% and 100%.
+  - Production: $25/month at launch, with alerts at 50%, 90%, 100% and 150%.
+  - Alerts go to the owner's billing email.
+- **Budget alerts do not stop spending.** Optional, owner decision F8: a Pub/Sub budget notification triggers a function that switches off non-essential features (Maps, analytics export) through Remote Config. Detaching billing would stop the whole app, so it is not done automatically.
+- **Monitoring alerts** in Phase 10:
+  - Firestore reads per day above 5× normal
+  - Functions error rate
+  - webhook failures
+  - Realtime Database download above 1 GB/day
+- **Enabling any paid service** not listed here (for example `minInstances`, BigQuery, Maps APIs, reCAPTCHA Enterprise above the free tier) needs a written reason in the phase report and the owner's approval first.
