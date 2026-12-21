@@ -530,7 +530,6 @@ export function createOps(now: number, customerOrderIds: readonly string[]): Ops
       },
     ],
     uploads: new Map(),
-    partnerOtp: null,
     adminOtp: null,
     settings: {
       freeDeliveryFrom: rs(1000),

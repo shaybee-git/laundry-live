@@ -15,6 +15,7 @@ import { seedId } from '../lib/ids';
 import { rs } from '../lib/money';
 import { addHours, karachiDay, karachiInstant, minutesAgo } from '../lib/time';
 import { type AdminWebState, createAdminWebState } from './admin-web-seed';
+import { type AuthState, createAuthState } from './auth-seed';
 import { createOps } from './ops-seed';
 import type { OpsState } from './ops-state';
 import { order, window } from './order-builder';
@@ -58,7 +59,7 @@ export interface ChatState {
 }
 
 export interface MockState {
-  otp: { phone: string; attempts: number; sentAt: number } | null;
+  auth: AuthState;
   basket: {
     lines: StoredLine[];
     promoCode: string | null;
@@ -277,8 +278,9 @@ function seedBasket(now: number): MockState['basket'] {
 }
 
 function createState(now = Date.now()): MockState {
+  const ops = createOps(now, [ORDER_IDS.outForDelivery, ORDER_IDS.awaitingPickup]);
   return {
-    otp: null,
+    auth: createAuthState(ops),
     basket: seedBasket(now),
     orders: seedOrders(now),
     trackingStartedAt: new Map(),
@@ -307,7 +309,7 @@ function createState(now = Date.now()): MockState {
       turnaroundHours: turnaroundOf(item.prices),
       isNew: false,
     })),
-    ops: createOps(now, [ORDER_IDS.outForDelivery, ORDER_IDS.awaitingPickup]),
+    ops,
     web: createAdminWebState(now),
   };
 }

@@ -4,8 +4,13 @@
  * a path cannot drift between them.
  */
 export const API_ROUTES = {
-  requestOtp: '/v1/auth/otp/request',
-  verifyOtp: '/v1/auth/otp/verify',
+  // Email + password; an emailed code only at sign-up (no SMS anywhere)
+  signUp: '/v1/auth/sign-up',
+  verifySignUp: '/v1/auth/sign-up/verify',
+  resendSignUpCode: '/v1/auth/sign-up/resend',
+  signIn: '/v1/auth/sign-in',
+  forgotPassword: '/v1/auth/password/forgot',
+  resetPassword: '/v1/auth/password/reset',
   signOut: '/v1/auth/sign-out',
 
   me: '/v1/me',
@@ -49,8 +54,12 @@ export const API_ROUTES = {
   faqs: '/v1/help/faqs',
 
   // Partner app (riders and laundry partners)
-  partnerRequestOtp: '/v1/partner/auth/otp/request',
-  partnerVerifyOtp: '/v1/partner/auth/otp/verify',
+  partnerSignUp: '/v1/partner/auth/sign-up',
+  partnerVerifySignUp: '/v1/partner/auth/sign-up/verify',
+  partnerResendSignUpCode: '/v1/partner/auth/sign-up/resend',
+  partnerSignIn: '/v1/partner/auth/sign-in',
+  partnerForgotPassword: '/v1/partner/auth/password/forgot',
+  partnerResetPassword: '/v1/partner/auth/password/reset',
   partnerMe: '/v1/partner/me',
   partnerShift: '/v1/partner/shift',
   uploads: '/v1/uploads',

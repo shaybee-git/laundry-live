@@ -50,6 +50,13 @@ export const API_ERROR_CODES = [
   'RATE_LIMITED',
   'OTP_INVALID',
   'OTP_EXPIRED',
+  /** Sign-up: the email or mobile number already belongs to an account. */
+  'EMAIL_TAKEN',
+  'PHONE_TAKEN',
+  /** Sign-in: one message for a wrong identifier or password, so neither is revealed. */
+  'INVALID_CREDENTIALS',
+  /** Password reset link used, expired or never issued. */
+  'RESET_LINK_INVALID',
   'PROMO_NOT_ELIGIBLE',
   'SLOT_FULL',
   'ZONE_NOT_SERVED',

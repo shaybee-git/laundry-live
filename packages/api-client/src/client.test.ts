@@ -1,5 +1,6 @@
 import {
   MOCK_ORIGIN,
+  MOCK_PASSWORD,
   MOCK_SESSION,
   mockFetch,
   resetMockState,
@@ -32,10 +33,10 @@ describe('api client against the mocks', () => {
 
   it('turns API errors into ApiError with the code', async () => {
     const error = await client(false)
-      .auth.verifyOtp('+923001234567', '1111')
+      .auth.signIn({ identifier: '+923001234567', password: 'wrong-password-1' })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
-    expect((error as ApiError).code).toBe('OTP_EXPIRED');
+    expect((error as ApiError).code).toBe('INVALID_CREDENTIALS');
   });
 
   it('reports a 401 so the app can ask the user to sign in', async () => {
@@ -49,8 +50,7 @@ describe('api client against the mocks', () => {
 
   it('runs a whole order: sign in, edit basket, pay', async () => {
     const guest = client(false);
-    await guest.auth.requestOtp('+923001234567');
-    await guest.auth.verifyOtp('+923001234567', '4821');
+    await guest.auth.signIn({ identifier: '+923001234567', password: MOCK_PASSWORD });
     const api = client(true);
     const catalog = await api.catalog.get();
     const towel = catalog.items.find((item) => item.name === 'Towel');

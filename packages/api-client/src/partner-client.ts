@@ -11,8 +11,11 @@ import {
   IssueReceipt,
   OtpRequested,
   PartnerMe,
-  type PartnerRequestOtp,
   PartnerSession,
+  type PartnerSignIn,
+  type PartnerSignUp,
+  ResetLinkSent,
+  type ResetPassword,
   RiderEarnings,
   RiderTaskDetail,
   RiderTaskList,
@@ -22,9 +25,10 @@ import {
   VendorOrder,
   VendorOrderList,
   VendorPayouts,
+  type VerifySignUp,
   pathOf,
 } from '@dhulai/contracts';
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { Requester } from './transport';
 
 /** Partner app endpoints: sign-in, registration, rider tasks and laundry partner orders. */
@@ -33,10 +37,18 @@ export function partnerEndpoints(request: Requester) {
   const order = (orderId: string) => ({ orderId });
   return {
     partner: {
-      requestOtp: (input: PartnerRequestOtp) =>
-        request(OtpRequested, 'POST', API_ROUTES.partnerRequestOtp, { body: input }),
-      verifyOtp: (input: PartnerRequestOtp & { code: string }) =>
-        request(PartnerSession, 'POST', API_ROUTES.partnerVerifyOtp, { body: input }),
+      signUp: (input: PartnerSignUp) =>
+        request(OtpRequested, 'POST', API_ROUTES.partnerSignUp, { body: input }),
+      resendSignUpCode: (email: string) =>
+        request(OtpRequested, 'POST', API_ROUTES.partnerResendSignUpCode, { body: { email } }),
+      verifySignUp: (input: VerifySignUp) =>
+        request(PartnerSession, 'POST', API_ROUTES.partnerVerifySignUp, { body: input }),
+      signIn: (input: PartnerSignIn) =>
+        request(PartnerSession, 'POST', API_ROUTES.partnerSignIn, { body: input }),
+      forgotPassword: (email: string) =>
+        request(ResetLinkSent, 'POST', API_ROUTES.partnerForgotPassword, { body: { email } }),
+      resetPassword: (input: ResetPassword) =>
+        request(z.undefined(), 'POST', API_ROUTES.partnerResetPassword, { body: input }),
       me: () => request(PartnerMe, 'GET', API_ROUTES.partnerMe),
       setShift: (online: boolean) =>
         request(PartnerMe, 'PUT', API_ROUTES.partnerShift, { body: { online } }),

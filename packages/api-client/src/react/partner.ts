@@ -6,9 +6,12 @@ import type {
   CreateUpload,
   EarningsRange,
   FailTask,
-  PartnerRequestOtp,
+  PartnerSignIn,
+  PartnerSignUp,
+  ResetPassword,
   VendorIssue,
   VendorStage,
+  VerifySignUp,
 } from '@dhulai/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from './keys';
@@ -16,17 +19,42 @@ import { useApi } from './provider';
 
 /* ---------- sign-in and registration ---------- */
 
-export function usePartnerRequestOtp() {
+/** Rider sign-up step 1: emails a code. No SMS is ever sent. */
+export function usePartnerSignUp() {
+  const { client } = useApi();
+  return useMutation({ mutationFn: (input: PartnerSignUp) => client.partner.signUp(input) });
+}
+
+export function usePartnerResendSignUpCode() {
   const { client } = useApi();
   return useMutation({
-    mutationFn: (input: PartnerRequestOtp) => client.partner.requestOtp(input),
+    mutationFn: (email: string) => client.partner.resendSignUpCode(email),
   });
 }
 
-export function usePartnerVerifyOtp() {
+/** Rider sign-up step 2: the emailed code; the account is created on success. */
+export function usePartnerVerifySignUp() {
   const { client } = useApi();
   return useMutation({
-    mutationFn: (input: PartnerRequestOtp & { code: string }) => client.partner.verifyOtp(input),
+    mutationFn: (input: VerifySignUp) => client.partner.verifySignUp(input),
+  });
+}
+
+/** Email or mobile + password for the chosen role. Never sends a code. */
+export function usePartnerSignIn() {
+  const { client } = useApi();
+  return useMutation({ mutationFn: (input: PartnerSignIn) => client.partner.signIn(input) });
+}
+
+export function usePartnerForgotPassword() {
+  const { client } = useApi();
+  return useMutation({ mutationFn: (email: string) => client.partner.forgotPassword(email) });
+}
+
+export function usePartnerResetPassword() {
+  const { client } = useApi();
+  return useMutation({
+    mutationFn: (input: ResetPassword) => client.partner.resetPassword(input),
   });
 }
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PkPhone } from './auth';
+import { SignIn, SignUp } from './auth';
 import { ServiceKey } from './catalog';
 import { Id, Instant, OrderNumber, Paisa, TimeWindow } from './common';
 
@@ -20,19 +20,13 @@ export type Zone = z.infer<typeof Zone>;
 export const PartnerRole = z.enum(['rider', 'vendor']);
 export type PartnerRole = z.infer<typeof PartnerRole>;
 
-/** `sign_in` for an existing partner, `register` for a new rider's phone check. */
-export const PartnerOtpPurpose = z.enum(['sign_in', 'register']);
-export type PartnerOtpPurpose = z.infer<typeof PartnerOtpPurpose>;
+/** Riders sign up themselves; laundry partners are invited and set a password from the email link. */
+export const PartnerSignUp = SignUp;
+export type PartnerSignUp = SignUp;
 
-export const PartnerRequestOtp = z.strictObject({
-  phone: PkPhone,
-  role: PartnerRole,
-  purpose: PartnerOtpPurpose,
-});
-export type PartnerRequestOtp = z.infer<typeof PartnerRequestOtp>;
-
-export const PartnerVerifyOtp = PartnerRequestOtp.extend({ code: z.string().regex(/^\d{4,6}$/) });
-export type PartnerVerifyOtp = z.infer<typeof PartnerVerifyOtp>;
+/** Same password sign-in as customers, plus the role the partner works in. */
+export const PartnerSignIn = SignIn.extend({ role: PartnerRole }).strict();
+export type PartnerSignIn = z.infer<typeof PartnerSignIn>;
 
 /** Tokens arrive in Phase 6 (secure storage); the mock session is keyed by partner ID. */
 export const PartnerSession = z.object({

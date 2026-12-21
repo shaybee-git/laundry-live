@@ -1,21 +1,48 @@
-import type { CareProfile, UpdateMe } from '@dhulai/contracts';
+import type {
+  CareProfile,
+  ResetPassword,
+  SignIn,
+  SignUp,
+  UpdateMe,
+  VerifySignUp,
+} from '@dhulai/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { newIdempotencyKey } from '../transport';
 import { queryKeys } from './keys';
 import { useApi } from './provider';
 
-export function useRequestOtp() {
+/** Sign-up step 1: emails a code. No SMS is ever sent. */
+export function useSignUp() {
   const { client } = useApi();
-  return useMutation({ mutationFn: (phone: string) => client.auth.requestOtp(phone) });
+  return useMutation({ mutationFn: (input: SignUp) => client.auth.signUp(input) });
 }
 
-export function useVerifyOtp() {
+export function useResendSignUpCode() {
   const { client } = useApi();
-  return useMutation({
-    mutationFn: ({ phone, code }: { phone: string; code: string }) =>
-      client.auth.verifyOtp(phone, code),
-  });
+  return useMutation({ mutationFn: (email: string) => client.auth.resendSignUpCode(email) });
+}
+
+/** Sign-up step 2: the emailed code; the account is created on success. */
+export function useVerifySignUp() {
+  const { client } = useApi();
+  return useMutation({ mutationFn: (input: VerifySignUp) => client.auth.verifySignUp(input) });
+}
+
+/** Email or mobile + password. Never sends a code. */
+export function useSignIn() {
+  const { client } = useApi();
+  return useMutation({ mutationFn: (input: SignIn) => client.auth.signIn(input) });
+}
+
+export function useForgotPassword() {
+  const { client } = useApi();
+  return useMutation({ mutationFn: (email: string) => client.auth.forgotPassword(email) });
+}
+
+export function useResetPassword() {
+  const { client } = useApi();
+  return useMutation({ mutationFn: (input: ResetPassword) => client.auth.resetPassword(input) });
 }
 
 export function useMe() {

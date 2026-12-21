@@ -2,25 +2,33 @@ import {
   API_ROUTES,
   CreateRiderApplication,
   CreateUpload,
-  OtpRequested,
+  ForgotPassword,
   PartnerMe,
-  PartnerRequestOtp,
   PartnerSession,
-  PartnerVerifyOtp,
+  PartnerSignIn,
+  PartnerSignUp,
+  ResendSignUpCode,
+  ResetPassword,
+  VerifySignUp,
   SetShift,
   UploadTicket,
   type UploadKind,
 } from '@dhulai/contracts';
 import { http } from 'msw';
 import { riderView, vendorView } from '../db/partner-views';
-import { MOCK_OTP } from '../db/seed';
+import type { RiderRecord } from '../db/ops-state';
 import { db } from '../db/store';
 import { newId } from '../lib/ids';
 import { apiError, guard, MockHttpError, mockUrl, readBody, respond } from '../lib/http';
 import { requireAdmin, requirePartner } from '../lib/roles';
-
-const RESEND_SECONDS = 60;
-const MAX_ATTEMPTS = 5;
+import {
+  forgotPassword,
+  resendSignUpCode,
+  resetPassword,
+  signIn,
+  startSignUp,
+  verifySignUp,
+} from '../lib/accounts';
 
 function ownedUpload(id: string, ownerId: string, kind: UploadKind): void {
   const upload = db.ops.uploads.get(id);
@@ -38,98 +46,96 @@ function uploaderOf(request: Request): string {
   return caller.role === 'rider' ? caller.rider.id : caller.vendor.id;
 }
 
-/** Partner sign-in and rider registration; server-side OTP as for customers. */
+/** A rider record with nothing filled in yet; the application adds the rest. */
+function blankRider(id: string, phone: string): RiderRecord {
+  return {
+    ...structuredClone(db.ops.riders[0]!),
+    id,
+    phone,
+    name: '',
+    zone: null,
+    status: 'NONE',
+    riderCode: null,
+    submittedAt: null,
+    faceMatchPercent: null,
+    decidedBy: null,
+    reason: null,
+    cnic: null,
+    vehicle: null,
+    payout: null,
+    documents: { selfie: false, cnicFront: false, cnicBack: false, licence: false },
+    online: false,
+    rating: null,
+    trips: 0,
+    cashHeld: 0,
+    cashDeposited: 0,
+    doneToday: 0,
+    earningsToday: 0,
+    weekBefore: [],
+    tips: 0,
+    peakBonus: 0,
+    atFacility: false,
+  };
+}
+
+/**
+ * Partner accounts: email or mobile + password to sign in (no code), riders
+ * sign up with an emailed code, laundry partners are invited by Dhulai.
+ */
 export const partnerHandlers = [
   http.post(
-    mockUrl(API_ROUTES.partnerRequestOtp),
+    mockUrl(API_ROUTES.partnerSignUp),
+    guard(async ({ request }) => startSignUp('partner', await readBody(request, PartnerSignUp))),
+  ),
+  http.post(
+    mockUrl(API_ROUTES.partnerResendSignUpCode),
     guard(async ({ request }) => {
-      const { phone, role, purpose } = await readBody(request, PartnerRequestOtp);
-      const rider = db.ops.riders.find((candidate) => candidate.phone === phone);
-      const vendor = db.ops.vendors.find((candidate) => candidate.phone === phone);
-      if (purpose === 'register') {
-        if (role !== 'rider')
-          return apiError('FORBIDDEN', 'Laundry partners are invited by Dhulai.');
-        if (rider && rider.status !== 'NONE')
-          return apiError('CONFLICT', 'This number already has a rider account. Sign in instead.');
-      } else if (role === 'rider' && !rider) {
-        return apiError('NOT_FOUND', 'No rider account uses this number. Register with CNIC.');
-      } else if (role === 'vendor' && !vendor) {
-        return apiError('FORBIDDEN', 'Laundry partners are invited by Dhulai.');
-      }
-      const now = Date.now();
-      const last = db.ops.partnerOtp;
-      if (last?.phone === phone && now - last.sentAt < RESEND_SECONDS * 1000) {
-        return apiError('RATE_LIMITED', 'Wait before asking for another code.');
-      }
-      db.ops.partnerOtp = { phone, role, purpose, attempts: 0, sentAt: now };
-      return respond(OtpRequested, {
-        length: MOCK_OTP.length,
-        resendInSeconds: RESEND_SECONDS,
-        expiresInSeconds: 300,
+      const { email } = await readBody(request, ResendSignUpCode);
+      return resendSignUpCode('partner', email);
+    }),
+  ),
+  http.post(
+    mockUrl(API_ROUTES.partnerVerifySignUp),
+    guard(async ({ request }) => {
+      const account = verifySignUp('partner', await readBody(request, VerifySignUp));
+      const rider = blankRider(newId(), account.phone);
+      db.ops.riders.push(rider);
+      account.riderId = rider.id;
+      return respond(PartnerSession, {
+        partnerId: rider.id,
+        role: 'rider',
+        needsApplication: true,
       });
     }),
   ),
-
   http.post(
-    mockUrl(API_ROUTES.partnerVerifyOtp),
+    mockUrl(API_ROUTES.partnerSignIn),
     guard(async ({ request }) => {
-      const { phone, role, purpose, code } = await readBody(request, PartnerVerifyOtp);
-      const otp = db.ops.partnerOtp;
-      if (!otp || otp.phone !== phone || otp.role !== role || otp.purpose !== purpose)
-        return apiError('OTP_EXPIRED', 'Ask for a new code.');
-      if (Date.now() - otp.sentAt > 5 * 60 * 1000)
-        return apiError('OTP_EXPIRED', 'This code has expired.');
-      otp.attempts += 1;
-      if (otp.attempts > MAX_ATTEMPTS)
-        return apiError('RATE_LIMITED', 'Too many attempts. Ask for a new code.');
-      if (code !== MOCK_OTP) return apiError('OTP_INVALID', 'That code is not right.');
-      db.ops.partnerOtp = null;
-
+      const { role, ...credentials } = await readBody(request, PartnerSignIn);
+      const account = signIn('partner', credentials);
       if (role === 'vendor') {
-        const vendor = db.ops.vendors.find((candidate) => candidate.phone === phone);
+        const vendor = db.ops.vendors.find((candidate) => candidate.id === account.vendorId);
         if (!vendor) return apiError('FORBIDDEN', 'Laundry partners are invited by Dhulai.');
         return respond(PartnerSession, { partnerId: vendor.id, role, needsApplication: false });
       }
-      let rider = db.ops.riders.find((candidate) => candidate.phone === phone);
-      if (!rider) {
-        if (purpose !== 'register')
-          return apiError('NOT_FOUND', 'No rider account uses this number.');
-        rider = {
-          ...structuredClone(db.ops.riders[0]!),
-          id: newId(),
-          phone,
-          name: '',
-          zone: null,
-          status: 'NONE',
-          riderCode: null,
-          submittedAt: null,
-          faceMatchPercent: null,
-          decidedBy: null,
-          reason: null,
-          cnic: null,
-          vehicle: null,
-          payout: null,
-          documents: { selfie: false, cnicFront: false, cnicBack: false, licence: false },
-          online: false,
-          rating: null,
-          trips: 0,
-          cashHeld: 0,
-          cashDeposited: 0,
-          doneToday: 0,
-          earningsToday: 0,
-          weekBefore: [],
-          tips: 0,
-          peakBonus: 0,
-          atFacility: false,
-        };
-        db.ops.riders.push(rider);
-      }
+      const rider = db.ops.riders.find((candidate) => candidate.id === account.riderId);
+      if (!rider) return apiError('NOT_FOUND', 'This account is not a rider. Register first.');
       return respond(PartnerSession, {
         partnerId: rider.id,
         role,
         needsApplication: rider.status === 'NONE',
       });
     }),
+  ),
+  http.post(
+    mockUrl(API_ROUTES.partnerForgotPassword),
+    guard(async ({ request }) =>
+      forgotPassword('partner', await readBody(request, ForgotPassword)),
+    ),
+  ),
+  http.post(
+    mockUrl(API_ROUTES.partnerResetPassword),
+    guard(async ({ request }) => resetPassword('partner', await readBody(request, ResetPassword))),
   ),
 
   http.get(

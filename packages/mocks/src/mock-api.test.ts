@@ -5,7 +5,14 @@ import { priceBasket } from './db/pricing';
 import { itemId } from './db/seed';
 import { seedId } from './lib/ids';
 import { MOCK_ORIGIN, MOCK_SESSION } from './lib/http';
-import { mockFetch, resetMockState, setMockOptions } from './index';
+import {
+  MOCK_EMAIL_CODE,
+  MOCK_PASSWORD,
+  mockFetch,
+  mockLastEmail,
+  resetMockState,
+  setMockOptions,
+} from './index';
 
 const AUTH = { authorization: `Bearer ${MOCK_SESSION}` };
 
@@ -13,7 +20,7 @@ async function call(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
   if (init.body) headers.set('content-type', 'application/json');
   const response = await mockFetch(`${MOCK_ORIGIN}${path}`, { ...init, headers });
-  return { status: response.status, body: (await response.json()) as unknown };
+  return { status: response.status, body: (await response.json().catch(() => null)) as unknown };
 }
 
 beforeEach(() => {
@@ -97,22 +104,81 @@ describe('basket', () => {
 });
 
 describe('auth', () => {
-  it('never returns the code and checks it on the server', async () => {
-    const sent = await call(API_ROUTES.requestOtp, {
-      method: 'POST',
-      body: JSON.stringify({ phone: '+923001234567' }),
-    });
-    expect(JSON.stringify(sent.body)).not.toContain('4821');
-    const wrong = await call(API_ROUTES.verifyOtp, {
-      method: 'POST',
-      body: JSON.stringify({ phone: '+923001234567', code: '1111' }),
-    });
+  const post = (path: string, body: unknown) =>
+    call(path, { method: 'POST', body: JSON.stringify(body) });
+  const NEW = { phone: '+923331112233', email: 'Sara.Malik@Example.com', password: 'Clean2026' };
+
+  it('signs up with an emailed code that never leaves the server', async () => {
+    const sent = await post(API_ROUTES.signUp, NEW);
+    expect(sent.status).toBe(200);
+    expect(JSON.stringify(sent.body)).not.toContain(MOCK_EMAIL_CODE);
+    const wrong = await post(API_ROUTES.verifySignUp, { email: NEW.email, code: '111111' });
     expect(wrong.status).toBe(400);
-    const right = await call(API_ROUTES.verifyOtp, {
-      method: 'POST',
-      body: JSON.stringify({ phone: '+923001234567', code: '4821' }),
-    });
+    const right = await post(API_ROUTES.verifySignUp, { email: NEW.email, code: MOCK_EMAIL_CODE });
     expect(right.status).toBe(200);
+    // The new account signs in by email (any case) or mobile, with no code.
+    expect(
+      (
+        await post(API_ROUTES.signIn, {
+          identifier: 'sara.malik@example.com',
+          password: 'Clean2026',
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (await post(API_ROUTES.signIn, { identifier: NEW.phone, password: 'Clean2026' })).status,
+    ).toBe(200);
+  });
+
+  it('refuses a duplicate email or mobile number', async () => {
+    const email = await post(API_ROUTES.signUp, { ...NEW, email: 'ayesha.khan@example.com' });
+    expect(email.status).toBe(409);
+    expect(JSON.stringify(email.body)).toContain('EMAIL_TAKEN');
+    const phone = await post(API_ROUTES.signUp, { ...NEW, phone: '+923001234567' });
+    expect(JSON.stringify(phone.body)).toContain('PHONE_TAKEN');
+  });
+
+  it('rejects a weak password at sign-up', async () => {
+    expect((await post(API_ROUTES.signUp, { ...NEW, password: 'short' })).status).toBe(400);
+    expect((await post(API_ROUTES.signUp, { ...NEW, password: 'lettersonly' })).status).toBe(400);
+  });
+
+  it('signs in with a password and locks after five misses', async () => {
+    const ok = await post(API_ROUTES.signIn, {
+      identifier: '+923001234567',
+      password: MOCK_PASSWORD,
+    });
+    expect(ok.status).toBe(200);
+    for (let i = 0; i < 5; i += 1) {
+      const miss = await post(API_ROUTES.signIn, { identifier: '+923001234567', password: 'x1' });
+      expect(miss.status).toBe(401);
+    }
+    const locked = await post(API_ROUTES.signIn, {
+      identifier: '+923001234567',
+      password: MOCK_PASSWORD,
+    });
+    expect(locked.status).toBe(429);
+  });
+
+  it('resets a password with a single-use emailed link', async () => {
+    const email = 'ayesha.khan@example.com';
+    const unknown = await post(API_ROUTES.forgotPassword, { email: 'nobody@example.com' });
+    const known = await post(API_ROUTES.forgotPassword, { email });
+    // Same answer either way, and the token is never in the response.
+    expect(unknown.body).toEqual(known.body);
+    const token = mockLastEmail(email, 'reset_link');
+    if (!token) throw new Error('no reset email');
+    expect(JSON.stringify(known.body)).not.toContain(token);
+    const reset = await post(API_ROUTES.resetPassword, { token, password: 'NewPass2026' });
+    expect(reset.status).toBe(204);
+    const again = await post(API_ROUTES.resetPassword, { token, password: 'Other2026x' });
+    expect(again.status).toBe(400);
+    expect(
+      (await post(API_ROUTES.signIn, { identifier: email, password: MOCK_PASSWORD })).status,
+    ).toBe(401);
+    expect(
+      (await post(API_ROUTES.signIn, { identifier: email, password: 'NewPass2026' })).status,
+    ).toBe(200);
   });
 
   it('keeps private routes behind a session', async () => {

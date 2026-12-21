@@ -522,5 +522,3 @@ export const TRACK_ROUTE: readonly (readonly [number, number])[] = TRACK_ROUTE_P
 export const TRACK_DURATION_MS = 22_000;
 export const TRACK_START_ETA = 18;
 export const DELIVERY_CODE = '4821';
-/** The mock OTP. Never shown in the app; documented in the package README for testers. */
-export const MOCK_OTP = '4821';

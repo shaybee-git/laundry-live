@@ -24,12 +24,17 @@ import {
   Promo,
   type SaveAddress,
   type ServiceKey,
+  ResetLinkSent,
+  type ResetPassword,
   Session,
   type SetBasketItem,
+  type SignIn,
+  type SignUp,
   SlotCalendar,
   Tracking,
   type UpdateBasket,
   type UpdateMe,
+  type VerifySignUp,
   Wallet,
   pathOf,
 } from '@dhulai/contracts';
@@ -52,10 +57,16 @@ export function createApiClient(transport: ApiTransport) {
     ...partnerEndpoints(request),
     ...adminEndpoints(request),
     auth: {
-      requestOtp: (phone: string) =>
-        request(OtpRequested, 'POST', API_ROUTES.requestOtp, { body: { phone } }),
-      verifyOtp: (phone: string, code: string) =>
-        request(Session, 'POST', API_ROUTES.verifyOtp, { body: { phone, code } }),
+      signUp: (input: SignUp) => request(OtpRequested, 'POST', API_ROUTES.signUp, { body: input }),
+      resendSignUpCode: (email: string) =>
+        request(OtpRequested, 'POST', API_ROUTES.resendSignUpCode, { body: { email } }),
+      verifySignUp: (input: VerifySignUp) =>
+        request(Session, 'POST', API_ROUTES.verifySignUp, { body: input }),
+      signIn: (input: SignIn) => request(Session, 'POST', API_ROUTES.signIn, { body: input }),
+      forgotPassword: (email: string) =>
+        request(ResetLinkSent, 'POST', API_ROUTES.forgotPassword, { body: { email } }),
+      resetPassword: (input: ResetPassword) =>
+        request(Empty, 'POST', API_ROUTES.resetPassword, { body: input }),
       signOut: () => request(Empty, 'POST', API_ROUTES.signOut),
     },
     catalog: {

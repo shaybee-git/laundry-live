@@ -17,8 +17,14 @@ layer does, so switching to the real API changes no screen code.
 
 ## Testing notes
 
-- Sign in with any Pakistani mobile number; the code is **4821**. The code is checked in the
-  mock "server" and never appears in a response.
+- Accounts use email or mobile number + password; signing in never sends a code. Seeded
+  accounts use the password **Dhulai2026** (customer: ayesha.khan@example.com or 0300 123 4567;
+  riders and laundry partners: their name or shop name, e.g. bilal.ahmed@example.com,
+  sparkle.laundry@example.com). See `src/db/auth-seed.ts`.
+- Sign-up emails a 6-digit code, **204821**; nothing is sent by SMS. The code is checked in the
+  mock "server" and never appears in a response; dev builds type it in for you.
+- Forgot password "emails" a single-use reset link (30 minutes). With no mailbox, dev builds
+  offer to open the last link the mock sent (`mockLastEmail`).
 - A custom piece is quoted by a simulated admin 15 seconds after it is added.
 - Live tracking takes 22 seconds from the moment the tracking screen first opens.
 - The rider answers chat messages after a short typing pause.

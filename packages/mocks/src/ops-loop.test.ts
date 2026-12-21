@@ -21,7 +21,7 @@ import { OPS_IDS, MOCK_ADMIN_OTP } from './db/ops-seed';
 import { ORDER_IDS, behaviour } from './db/store';
 import { MOCK_ORIGIN, MOCK_SESSION } from './lib/http';
 import { mockAdminAuthorization, mockPartnerAuthorization } from './lib/roles';
-import { MOCK_OTP, mockFetch, resetMockState, setMockOptions } from './index';
+import { MOCK_EMAIL_CODE, MOCK_PASSWORD, mockFetch, resetMockState, setMockOptions } from './index';
 
 const RIDER = { authorization: mockPartnerAuthorization(OPS_IDS.bilal) };
 const VENDOR = { authorization: mockPartnerAuthorization(OPS_IDS.sparkle) };
@@ -50,13 +50,27 @@ beforeEach(() => {
 });
 
 describe('partner and admin auth', () => {
-  it('signs a seeded rider in with a server-side code', async () => {
-    const otp = { phone: '+923017740112', role: 'rider', purpose: 'sign_in' };
-    expect((await post(API_ROUTES.partnerRequestOtp, {}, otp)).body).not.toHaveProperty('code');
-    const wrong = await post(API_ROUTES.partnerVerifyOtp, {}, { ...otp, code: '0000' });
-    expect(code(wrong)).toBe('OTP_INVALID');
-    const ok = await post(API_ROUTES.partnerVerifyOtp, {}, { ...otp, code: MOCK_OTP });
+  it('signs a seeded rider in with email or mobile and a password, no code', async () => {
+    const byPhone = { identifier: '+923017740112', password: MOCK_PASSWORD, role: 'rider' };
+    const wrong = await post(API_ROUTES.partnerSignIn, {}, { ...byPhone, password: 'nope1234' });
+    expect(code(wrong)).toBe('INVALID_CREDENTIALS');
+    const ok = await post(API_ROUTES.partnerSignIn, {}, byPhone);
     expect(ok.body).toMatchObject({ partnerId: OPS_IDS.bilal, needsApplication: false });
+    const byEmail = { ...byPhone, identifier: 'bilal.ahmed@example.com' };
+    expect((await post(API_ROUTES.partnerSignIn, {}, byEmail)).status).toBe(200);
+  });
+
+  it('signs a laundry partner in only as a laundry partner', async () => {
+    const sparkle = { identifier: 'sparkle.laundry@example.com', password: MOCK_PASSWORD };
+    const vendor = await post(API_ROUTES.partnerSignIn, {}, { ...sparkle, role: 'vendor' });
+    expect(vendor.body).toMatchObject({ partnerId: OPS_IDS.sparkle, role: 'vendor' });
+    const rider = await post(API_ROUTES.partnerSignIn, {}, { ...sparkle, role: 'rider' });
+    expect(code(rider)).toBe('NOT_FOUND');
+  });
+
+  it('refuses a rider sign-up with a mobile number already in use', async () => {
+    const taken = { phone: '+923017740112', email: 'new.rider@example.com', password: 'Ride2026' };
+    expect(code(await post(API_ROUTES.partnerSignUp, {}, taken))).toBe('PHONE_TAKEN');
   });
 
   it('never tells an outsider whether an email is an admin', async () => {
@@ -80,9 +94,13 @@ describe('partner and admin auth', () => {
 
 describe('loop: rider registers → admin decides → rider status updates', () => {
   async function register(phone: string) {
-    const otp = { phone, role: 'rider', purpose: 'register' };
-    await post(API_ROUTES.partnerRequestOtp, {}, otp);
-    const session = await post(API_ROUTES.partnerVerifyOtp, {}, { ...otp, code: MOCK_OTP });
+    const email = `rider${phone.slice(-4)}@example.com`;
+    await post(API_ROUTES.partnerSignUp, {}, { phone, email, password: 'Ride2026' });
+    const session = await post(
+      API_ROUTES.partnerVerifySignUp,
+      {},
+      { email, code: MOCK_EMAIL_CODE },
+    );
     const auth = { authorization: mockPartnerAuthorization(as(PartnerSession, session).partnerId) };
     const upload = async (kind: string) =>
       as(

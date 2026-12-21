@@ -4,8 +4,6 @@ import type {
   AdminSettings,
   CustomQuoteRequest,
   OrderDetail,
-  PartnerOtpPurpose,
-  PartnerRole,
   PayoutAccount,
   RiderState,
   TaskKind,
@@ -116,13 +114,6 @@ export interface OpsState {
   orderOps: Map<string, OrderOps>;
   quotes: CustomQuoteRequest[];
   uploads: Map<string, { ownerId: string; kind: UploadKind }>;
-  partnerOtp: {
-    phone: string;
-    role: PartnerRole;
-    purpose: PartnerOtpPurpose;
-    attempts: number;
-    sentAt: number;
-  } | null;
   adminOtp: { email: string; attempts: number; sentAt: number } | null;
   settings: AdminSettings;
   audit: AuditEntry[];
