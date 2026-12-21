@@ -1,14 +1,15 @@
 # @dhulai/api-client
 
-The only way the apps talk to the API.
+The only way the apps talk to the backend (the mock API now, Firebase from Phase 6).
 
 - `src/transport.ts` – `ApiTransport` (base URL, `fetch`, authorization, timeout), `ApiError`
   with the API's error codes, and idempotency keys for money-moving requests.
 - `src/client.ts` – `createApiClient(transport)`: one typed function per `/v1` endpoint. Every
-  response is parsed with its `@dhulai/contracts` schema. From Phase 6 this file is generated
-  from the API's OpenAPI document; the function signatures stay the same.
+  response is parsed with its `@dhulai/contracts` schema. From Phase 6 a Firebase transport
+  maps each operation to a callable Cloud Function or a Firestore read (`docs/BACKEND_API.md`);
+  the function signatures stay the same.
 - `src/react/` – TanStack Query hooks (`useBasket`, `useCheckout`, `useTracking`…) and
-  `ApiProvider`. Screens use only these hooks, so moving from the mocks to the real API changes
+  `ApiProvider`. Screens use only these hooks, so moving from the mocks to Firebase changes
   the transport in each app's `src/lib`, never screen code.
 
 Rules the hooks enforce:

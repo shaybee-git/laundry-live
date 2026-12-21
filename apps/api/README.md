@@ -1,6 +1,8 @@
 # @dhulai/api
 
-Dhulai API: NestJS 12 on Fastify, ESM. Phase 1 has only the health check; the real modules arrive from Phase 6.
+Phase 1 placeholder: NestJS 12 on Fastify, ESM, with only a health check.
+
+> **Not the backend.** Dhulai's backend is Firebase + Safepay (`docs/BACKEND_ARCHITECTURE.md`, decision F1). Phase 6 removes this app (with its CI build step and the `nestjs` tsconfig preset) and adds `apps/functions`. Add nothing here.
 
 ## Run
 

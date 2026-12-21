@@ -1,8 +1,11 @@
 # @dhulai/mocks
 
-Mock `/v1` API for Phases 3–5, so every screen can be built and tested before the real
-NestJS API exists (Phases 6–10). Screens never import this package; only each app's data
-layer does, so switching to the real API changes no screen code.
+Mock `/v1` API for Phases 3–5, so every screen can be built and tested before the Firebase
+backend exists (Phases 6–10, `docs/BACKEND_ARCHITECTURE.md`). Screens never import this
+package; only each app's data layer does, so switching to Firebase changes no screen code.
+This package stays after the switch: tests and the offline demo use it, and the Firestore
+catalogue seed (`scripts/seed`, Phase 6) imports its catalogue exports. Do not edit the seed
+data to suit the backend; the seed verification test compares Firestore with it.
 
 - `src/handlers/` – MSW request handlers, one file per area. Every request body and query is
   validated with the schemas in `@dhulai/contracts`, and every response is checked against its

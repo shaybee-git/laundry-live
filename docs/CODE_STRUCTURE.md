@@ -16,8 +16,8 @@ How code is organised in this repo (master prompt §3.1). Follow it for every ne
   - folders and files in `kebab-case` (`order-card.tsx`);
   - components in `PascalCase`; hooks as `useThing` in `use-thing.ts`;
   - constants in `UPPER_SNAKE_CASE`; types in `PascalCase`;
-  - NestJS files as `orders.controller.ts` / `orders.service.ts` / `orders.module.ts`; DTOs as `create-order.dto.ts`.
-- **Tests** sit next to the file (`money.test.ts`, `health.controller.spec.ts`). API end-to-end tests go in `apps/api/test/`.
+  - Cloud Functions files as `checkout.callable.ts` / `safepay.webhook.ts` / `on-order-write.trigger.ts` / `orders.service.ts` / `orders.repository.ts`.
+- **Tests** sit next to the file (`money.test.ts`, `orders.service.test.ts`). Emulator end-to-end and security tests go in `apps/functions/test/`; Security Rules tests next to the rules in `firebase/`.
 - **Path aliases:** `@/…` inside an app; `@dhulai/<package>` for packages. No long `../../../` imports.
 - **No magic values:** colours, spacing, radius and type come from `@dhulai/tokens`; routes, query keys, storage keys and limits from `constants/`; copy from i18n (from Phase 2).
 - **Comments explain why**, not what. Public functions get a short TSDoc.
@@ -60,21 +60,28 @@ apps/web/src/
 
 Server-only code imports `server-only` (for example `src/lib/env.ts`). Client components start with `'use client'` and stay small.
 
-## NestJS (`apps/api`)
+## Cloud Functions (`apps/functions`, from Phase 6)
 
 ```
-apps/api/
+apps/functions/
 ├─ src/
-│  ├─ main.ts  app.module.ts
-│  ├─ config/                env.ts (Zod), config.module.ts
-│  ├─ common/                guards, decorators, interceptors, filters, pipes (Phase 6)
-│  ├─ infrastructure/        prisma, redis, queues, storage, adapters (Phase 6+)
-│  └─ modules/<module>/      <module>.controller.ts · .service.ts · .module.ts · .spec.ts · dto/
-├─ test/                     e2e and security suites
+│  ├─ index.ts               exports function groups (auth, users, catalog, orders, payments …)
+│  ├─ config/                params and secrets (defineString / defineSecret), region, start-up checks
+│  ├─ common/                guards (auth, role, permission, ownership), rate limit, idempotency,
+│  │                         HttpsError mapping, logger, request id, Zod helpers
+│  ├─ infrastructure/        firestore, rtdb, storage, fcm, email, safepay (official SDK), crypto, maps
+│  └─ modules/<module>/      <name>.callable.ts · <name>.webhook.ts · <name>.trigger.ts ·
+│                            <module>.service.ts · <module>.repository.ts · *.test.ts
+├─ migrations/               versioned data migration scripts (rule 0.1.9)
+├─ test/                     emulator e2e and security (IDOR / wrong role) suites, factories
 └─ README.md
+firebase/                    firestore.rules · database.rules.json · storage.rules · indexes · rules tests
+scripts/seed/                Firestore seed (imports @dhulai/mocks) + verification test
 ```
 
-Controller = HTTP only; service = business rules; repository = database access; every external provider sits behind an adapter interface.
+Callable / webhook / trigger files are transport only: validate with the contract schema, run the guard, call the service. Service = business rules; repository = Firestore and Realtime Database access (transactions live here); every external provider sits behind an interface in `infrastructure/`. The full module list is in `BACKEND_ARCHITECTURE.md` §6.
+
+The Phase 1 NestJS placeholder in `apps/api` follows the old NestJS layout until Phase 6 removes it; add nothing to it.
 
 ## Packages
 

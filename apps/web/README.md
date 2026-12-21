@@ -36,4 +36,4 @@ With `NEXT_PUBLIC_API_MOCKS=app` the mock runs inside the browser tab, so its da
 - Customer: `ayesha.khan@example.com` or `0300 123 4567`, password `Dhulai2026`. Signing in sends no code. **Create account** emails a 6-digit code that fills in by itself; **Forgot password?** offers to open the "emailed" reset link.
 - Admin: `hamza@dhulai.pk` (main admin); the emailed code fills in by itself.
 
-The session cookie holds only the mock account ID until Phase 6 moves sessions to `HttpOnly` cookies set by the API.
+The session cookie holds only the mock account ID until Phase 6 moves sessions to Firebase session cookies (`HttpOnly; Secure; SameSite=Strict`) set by a Next.js route handler (`docs/AUTH_SPEC.md` §6).

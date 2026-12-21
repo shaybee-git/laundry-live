@@ -19,10 +19,10 @@ You are a senior full-stack engineer and UI engineer building **Dhulai** from A 
 **Standing rules (apply in every phase):**
 
 1. **Design is the source of truth.** Match `design/prototype/index.html` and `design/screens/` screen by screen: layout, copy, colours, spacing, glass effect, motion, light and dark mode. When the prototype and this file disagree on behaviour, this file wins; on looks, the prototype wins. If something is unclear, ask before guessing.
-2. **Everything up to date.** Before installing anything, check the latest stable version (`npm view <pkg> version`, official docs). Use current majors only. At the time of writing: Expo SDK 58 (React Native 0.88, React 19.x), Next.js 16.x, NestJS 12, TypeScript 6. If newer stable versions exist when you run, use them. Never use deprecated packages. For Expo apps always install native packages with `npx expo install`.
+2. **Everything up to date.** Before installing anything, check the latest stable version (`npm view <pkg> version`, official docs). Use current majors only. At the time of writing: Expo SDK 58 (React Native 0.88, React 19.x), Next.js 16.x, Firebase JS SDK 12 / React Native Firebase / firebase-functions (current majors), TypeScript 6. If newer stable versions exist when you run, use them. Never use deprecated packages. For Expo apps always install native packages with `npx expo install`.
 3. **TypeScript strict everywhere.** No `any` without a comment explaining why. Shared types come from `packages/contracts`.
 4. **UI first, backend later.** Phases 1–5 build all UI against a typed mock API. Phases 6–10 build the real backend and swap mocks for real calls **without changing screen code** (only the data layer changes).
-5. **Security by default.** HTTPS only, no secrets in git, server-side pricing, server-side OTP, tokens in secure storage, role checks on every API route, audit logs for admin actions. The old app had all of these wrong; do not repeat any of them.
+5. **Security by default.** HTTPS only, no secrets in git (server secrets in Google Cloud Secret Manager), server-side pricing, codes checked only on the server, tokens in secure storage, role checks in every function and Security Rule, audit logs for admin actions. The old app had all of these wrong; do not repeat any of them.
 6. **No leftovers.** No "Skoon", "skoon_pk", "Rith", "rith_laundry" anywhere — names, bundle IDs, strings, comments, file names.
 7. **Small, reviewable commits** with Conventional Commit messages (`feat(customer): basket screen`). Never commit `.env` files, keystores, service-account JSON or API keys.
 8. **Accessibility:** every touch target ≥ 44 pt, text contrast ≥ 4.5:1 in both themes, screen-reader labels on icon buttons, support Reduce Motion and Dynamic Type / font scaling.
@@ -48,74 +48,153 @@ This project goes to real customers, riders and money in Pakistan. Mistakes cost
 6. **Finish properly before moving on.** No half-built screens, placeholder logic in production paths, commented-out code, `console.log` leftovers, skipped tests or `@ts-ignore` to "make it pass".
 7. **Verify every change before saying it is done:** typecheck, lint, tests, and run the affected app/endpoint. Report the real results, including failures. Never claim something works that you have not run.
 8. **Keep diffs small and explain them.** For each task: what changed, which files, why, and how it was tested.
-9. **Database changes only through migrations**, never edit an applied migration, always reversible, never drop or rename columns holding data without a written migration plan approved by the owner.
-10. **Never run destructive commands** (`rm -rf`, `git push --force`, `prisma migrate reset`, dropping tables, deleting cloud resources) against anything except your local dev environment, and only when the task needs it.
+9. **Data changes only through reviewed, versioned migration scripts** (`apps/functions/migrations/`, run once per environment and recorded in Firestore), never by hand in the console. Changes are additive first (new field, backfill, then switch readers), always reversible, and fields or collections holding data are never dropped or renamed without a written migration plan approved by the owner. Security Rules and indexes change only through `firebase/` files in git.
+10. **Never run destructive commands** (`rm -rf`, `git push --force`, deleting Firestore collections or Storage files, `firebase firestore:delete`, deleting Firebase projects or other cloud resources, rotating live secrets) against anything except your local dev environment, and only when the task needs it.
 
 ---
 
 ## 0.2 Security and API standards (mandatory, production-grade)
-Treat every endpoint as public and every client (app, web, rider phone) as untrusted. The server is the only source of truth.
 
-**Authentication & sessions**
-- OTP generated and checked **only on the server**; never returned in any response or log. Store a hash; 5-minute expiry; max 5 attempts per code; resend cooldown 60 s; per-phone, per-IP and per-device rate limits; lockout with backoff.
-- Access tokens (JWT, 15 min, asymmetric signing e.g. EdDSA/RS256, `aud`/`iss`/`exp` checked) + rotating refresh tokens (opaque, hashed in DB, bound to device, single use; reuse detection revokes the whole family).
-- Admins: email + Argon2id password + mandatory TOTP 2FA; sessions shorter; re-auth required for sensitive actions (refunds, bans, payouts, role changes, settings).
-- Tokens on mobile in `expo-secure-store` only; on web in `HttpOnly; Secure; SameSite=Lax/Strict` cookies with CSRF protection — never in localStorage.
-- Logout everywhere, session list per user, token revocation on ban, role change or password change.
+Treat every function, database path and storage path as public and every client (app, web, rider phone) as untrusted. The server (Cloud Functions + Security Rules) is the only source of truth. The backend is **Firebase + Safepay** (`docs/BACKEND_ARCHITECTURE.md`). Where Firebase works differently from a classic API server, the rule below says how the same protection is achieved. The items marked **(F6)** are deliberate differences approved with the architecture (`docs/DECISIONS.md` F6).
 
-**Authorisation (every route, no exceptions)**
-- Default deny: a global guard requires auth unless a route is explicitly marked public.
-- Role + permission check **and** ownership check on every resource (customer → own orders/addresses/wallet; rider → only assigned tasks; laundry partner → only own shop's orders; admin → per-permission). Write an automated test that tries every route with the wrong role and another user's IDs (IDOR test suite).
-- Use non-guessable IDs (UUIDv7/ULID) in URLs; human order numbers (e.g. `DH-10482`) are display only.
-- Banned/declined/pending riders cannot reach rider endpoints; checked on the server and on the socket.
+**Authentication & sessions** (detail: `docs/AUTH_SPEC.md`)
+
+- **Firebase Authentication** holds every account.
+  - Customers, riders and laundry partners sign in with email or mobile number + password (A1). Sign-in never sends a code.
+  - Sign-up emails a 6-digit code (A2). Forgot password emails a single-use 30-minute link (A3).
+  - **No SMS, no phone OTP.**
+  - Admins sign in with an invited email + a one-time code (O3–O6).
+- **One-time codes and reset tokens** are generated and checked **only in Cloud Functions**, and never returned in any response or log.
+  - Stored as an HMAC hash.
+  - Sign-up codes expire after 10 minutes, admin codes after 5, reset links after 30.
+  - At most 5 attempts per code, a 60 s resend cooldown.
+  - Per-email, per-number, per-IP and per-device limits; lockout after 5 failed sign-ins for 15 minutes (A4).
+- **Tokens:** Firebase ID tokens (RS256, `aud`/`iss`/`exp` checked by the Firebase SDKs) and Firebase-managed refresh tokens.
+  - **(F6)** ID tokens last 1 hour, not 15 minutes, and refresh tokens are not rotated per use. Firebase does not offer either.
+  - Compensating controls: refresh-token revocation plus a `sessionEpoch` check on ban, role or permission change, password change and sign-out; `verifyIdToken(…, checkRevoked)` on sensitive functions; App Check on every call.
+- **Admins:**
+  - Shorter sessions: 8 h on web, 12 h on mobile.
+  - **Re-authentication** with a fresh email code (within 10 minutes) for sensitive actions: refunds, bans, payouts, permission changes, settings.
+- **Where tokens live:**
+  - Mobile: the platform's secure storage through React Native Firebase (Keychain / Keystore). Never MMKV or AsyncStorage.
+  - Web: Firebase **session cookies** (`HttpOnly; Secure; SameSite=Strict`) with an Origin check and a CSRF token, and the client SDK in memory. **Never localStorage or IndexedDB.**
+- **Sessions:** log out everywhere, a device list per user, and revocation on ban, role change or password change. **(F6)** Firebase revokes all of a user's refresh tokens at once, so signing one device out signs out all of them.
+
+**Authorisation (every function and every rules path, no exceptions)**
+
+- **Default deny.**
+  - Security Rules for Firestore, Realtime Database and Storage start with `allow read, write: if false`, and only open the paths listed in `docs/DATA_MODEL.md`.
+  - Every callable function runs an auth guard unless it is explicitly marked public.
+- **Role + permission check and ownership check on every resource:**
+  - customer → own orders, addresses, wallet
+  - rider → only assigned tasks
+  - laundry partner → only their own shop's orders
+  - admin → per permission
+- **Roles live in custom claims** set only by functions, and are mirrored in `users/{uid}`.
+- **IDOR test suite:** an automated test tries every function and every rules path with the wrong role and with another user's IDs (`@firebase/rules-unit-testing` + function tests on the Emulator Suite).
+- **IDs:** non-guessable (Firebase uid, UUIDv7) in URLs and document IDs. Human order numbers (e.g. `DH-10482`) are display only.
+- **Rider status:** banned, declined or pending riders cannot use rider functions, read tasks or write locations. This is checked in functions, in Security Rules and in Realtime Database rules.
 
 **Input, output and data**
-- Validate every body, query, param and socket message with Zod schemas from `packages/contracts`; reject unknown fields (strip/whitelist); limits on string lengths, array sizes, numbers and page sizes.
-- Response DTOs: never return password hashes, OTP data, tokens, internal notes, other users' phone numbers, KYC URLs (except to authorised admins via short-lived signed URLs).
-- Money: integer paisa, all totals, fees, discounts, wallet balances, commissions and payouts computed on the server inside DB transactions; client-sent prices are ignored.
-- Idempotency keys required on checkout, payments, refunds, top-ups, payouts and webhook handling; unique constraints to prevent double charges and double payouts.
-- Order/status changes only through the state machine service with row locking (no direct updates).
-- Prisma parameterised queries only; no raw SQL with string building.
-- Encrypt sensitive columns at rest (CNIC number, payout accounts) with app-level encryption (KMS-managed key); mask in UI (`35202-*****67-1`).
-- Phone numbers masked between customer and rider; chat goes through the server.
 
-**Payments & webhooks**
-- Never handle raw card numbers (gateway-hosted fields/SDK, tokens only).
-- Verify webhook signatures, timestamp tolerance, replay protection, IP allow-list where the provider documents one; payment marked paid **only** from a verified webhook or server-to-server status check — never from the app's redirect.
-- Daily reconciliation job compares gateway records with the ledger and alerts on any difference.
+- **Validation:** every callable input, webhook body and client-written document is validated with Zod schemas from `packages/contracts` (functions) and with field whitelists and type and size checks (rules).
+  - Unknown fields are rejected.
+  - Strings, arrays, numbers and page sizes have limits.
+- **Responses** are parsed with response schemas. They never contain password data, codes, tokens, internal notes, other users' phone numbers or KYC URLs (except 5-minute signed URLs to authorised admins).
+- **Money:**
+  - Integer paisa.
+  - All totals, fees, discounts, wallet balances, commissions and payouts are computed in Cloud Functions inside **Firestore transactions**.
+  - Client-sent prices are ignored, and Security Rules block client writes to money documents.
+- **Idempotency:** idempotency keys are required on checkout, payments, refunds, top-ups, payouts and webhook handling. An `idempotency/{key}` or `webhookEvents/{evt}` document is created with `create()`, which works as the unique constraint against double charges and double payouts.
+- **Order and status changes** go only through the state machine service in functions, inside a Firestore transaction that re-reads the order. Clients can never write `status`.
+- **Database access:** Firestore SDK queries only, never queries assembled from strings. Every list query has a `limit()`.
+- **Sensitive fields** (CNIC number, payout accounts):
+  - Encrypted in functions with AES-256-GCM, using a key held in Secret Manager (or Cloud KMS if the owner chooses).
+  - Uniqueness through an HMAC index.
+  - Masked in the UI (`35202-*****67-1`).
+- **Contact between customers and riders:** phone numbers are masked, and chat goes through Firestore under rules and a server trigger.
+
+**Payments & webhooks** (detail: `docs/PAYMENTS_SAFEPAY.md`)
+
+- **Safepay** is the gateway. Only its documented APIs and official SDK are used. Undocumented capabilities are open questions, not code.
+- **Cards:** never handle raw card numbers. Safepay hosted checkout only; mobile uses a WebView, since Safepay has no native SDK.
+- **Webhooks:**
+  - HMAC-SHA512 signature verified on the raw body with the endpoint secret.
+  - Dedupe on the event ID, and an age check on the event.
+  - An IP allow-list only if Safepay documents one.
+- **A payment is marked paid only** after a verified webhook **and** a server-to-server status check, or the status check alone when no webhook arrives. **Never from the app's redirect.**
+- **Daily reconciliation:** a scheduled function compares Safepay's records with the ledger and alerts on any difference.
+- **Secrets:** Safepay credentials and the webhook secret live **only in Google Cloud Secret Manager**.
 
 **Files & KYC**
-- Upload via signed URLs with content-type and size limits; server verifies magic bytes, re-encodes images, strips EXIF/GPS; malware scan hook.
-- KYC bucket private, no listing, signed read URLs ≤ 5 minutes, access logged in the audit log; retention and deletion policy.
+
+- **Uploads:** Firebase Storage with rules that limit owner, content type and size (no signed upload URLs needed).
+  - A Storage-triggered function checks magic bytes, re-encodes images, strips EXIF/GPS, moves the clean file and deletes the raw upload.
+  - A malware-scan hook sits in the same function.
+- **KYC:**
+  - Path with no client read.
+  - Admins get signed read URLs (5 minutes or less) from a function, and each access is logged in the audit log.
+  - Retention and deletion policy, run by a scheduled function.
 
 **Transport, headers and abuse**
-- HTTPS everywhere (HSTS on web/API), TLS 1.2+; no HTTP fallback anywhere in apps (no cleartext traffic on Android, ATS on iOS).
-- Helmet security headers, strict CORS allow-list, CSP on web, `X-Request-Id`.
-- Rate limiting (Redis) per IP, user and route; stricter on auth, OTP, promo redemption, search and uploads. Bot protection on web forms (Turnstile/reCAPTCHA).
-- Promo/referral abuse checks (device fingerprint, phone, address, payment method).
-- Realtime: JWT auth on socket connect, re-check permission on every room join, server-side throttling of rider GPS, never trust client-sent order status.
+
+- **Transport:**
+  - HTTPS everywhere (Firebase endpoints are HTTPS only; HSTS on the website), TLS 1.2+.
+  - No HTTP fallback in the apps: no cleartext traffic on Android, ATS on iOS. The local emulators are the only exception, in development builds.
+- **Web:**
+  - Security headers and a CSP on the website (Next.js headers).
+  - Callable functions accept only their own origins (CORS allow-list on any `onRequest` function).
+  - Request IDs on every function call.
+- **Rate limiting** (no Redis), stricter on auth, codes, promo redemption, search and uploads:
+  - **App Check enforced** on all callable functions, Firestore, Realtime Database and Storage: Play Integrity, App Attest, reCAPTCHA v3 on web.
+  - Per-user, per-IP-hash and per-identifier counters in Firestore with TTL.
+  - Firebase Auth's own abuse protection.
+- **Web forms:** bot protection through App Check's reCAPTCHA on the web forms that call functions.
+- **Promo and referral abuse checks:** install ID, phone, address and payment method.
+- **Real time:**
+  - Firestore listeners and Realtime Database paths are protected by rules evaluated on every read, so there is no socket to authenticate.
+  - Rider GPS writes are throttled by Realtime Database rules and by the app.
+  - Order status is never written by clients.
 
 **Secrets, logging and operations**
-- Secrets only in env/secret managers (EAS secrets, Vercel env, host secrets); validated at boot; separate keys per environment; Google Maps keys restricted by bundle ID / SHA-1 / domain; secret scanning in CI (gitleaks) blocks commits.
-- Structured logs without PII, OTPs, tokens or card data; audit log (append-only) for every admin and money action: who, what, before/after, IP, time.
-- Dependency audit in CI (fail on high/critical), Renovate for updates, lockfile committed.
-- Backups with point-in-time recovery; tested restore.
 
-**API design standards**
-- REST, versioned under `/v1`, consistent naming, cursor pagination, filtering and sorting whitelists.
-- One error format: `{ error: { code, message, details?, requestId } }`; correct HTTP status codes; no stack traces in production.
-- OpenAPI documents every endpoint, auth requirement and error; the typed client is generated from it, never hand-written.
-- Every endpoint ships with: validation, auth guard, permission + ownership check, rate limit, unit + e2e tests (happy path, validation error, unauthenticated, wrong role, other user's resource).
-- Timeouts and retries with backoff for all external providers; circuit breaker for payments, SMS and maps; graceful messages to users.
+- **Secrets:**
+  - Server secrets only in **Google Cloud Secret Manager** (`defineSecret`); build-time values in EAS secrets and App Hosting env.
+  - Validated at start-up, with separate projects and keys per environment.
+  - Firebase web/app config is public by design and is protected by rules and App Check, not secrecy.
+  - Google API keys restricted by bundle ID, SHA-1, domain and API.
+  - Secret scanning in CI (gitleaks) blocks commits.
+- **Logs:** structured logs in Cloud Logging without PII, codes, tokens or card data. Error Reporting and Crashlytics for errors.
+- **Audit log:** append-only (`auditLogs`, written only by functions; rules forbid update and delete) for every admin and money action: who, what, before and after, IP hash, time.
+- **Dependencies:** audit in CI (fail on high/critical), Renovate for updates, lockfile committed.
+- **Backups:** Firestore point-in-time recovery + scheduled backups in production, and a tested restore into staging before launch.
 
-A phase that adds or changes endpoints is **not done** until the security tests for those endpoints pass and the phase report includes an endpoint table: method, path, roles allowed, rate limit, tests.
+**API design standards** (detail: `docs/BACKEND_API.md`)
+
+- **Client commands are Firebase callable functions**, named `<module>-<verb><Noun>`, with request and response schemas from `packages/contracts`. Reads that need no logic come straight from Firestore under rules.
+  - `@dhulai/api-client` is the only code that knows this. Screens use its hooks.
+  - **(F6)** This replaces REST `/v1` + OpenAPI: the Zod contracts are the single typed definition, and the client is typed from them.
+- **Lists:** cursor pagination, with whitelisted filters and sort orders.
+- **Errors:** one format. `HttpsError` with `details: { code, requestId }` maps to `{ error: { code, message, details?, requestId } }` in the client. Correct Firebase error codes; no stack traces in production.
+- **What every function ships with:**
+  - Zod validation
+  - App Check
+  - Auth guard
+  - Permission + ownership check
+  - Rate limit
+  - Unit + emulator tests: happy path, validation error, unauthenticated, wrong role, another user's resource
+- **External providers** (Safepay, email, Maps): timeouts, retries with backoff and a circuit breaker, with graceful messages to users.
+
+A phase that adds or changes functions, rules or webhooks is **not done** until:
+- the security tests for them pass on the Emulator Suite
+- the phase report includes an endpoint table: function, kind, roles allowed, rate limit, tests
 
 ---
 
 ## 1. Product summary
 
 **Dhulai** ("Dhulai, ab asaan.") is a laundry pickup and delivery service launching in **Lahore, Pakistan**.
-Customers book Laundry (wash & fold), Dry Cleaning and Ironing, priced **per piece**. A rider picks the clothes up in a 2-hour slot, drops them at a partner laundry, the laundry processes them and marks them ready, a rider collects and delivers them back. Customers pay by card, wallet, JazzCash, Easypaisa, Apple Pay / Google Pay or cash on delivery, and follow everything live.
+Customers book Laundry (wash & fold), Dry Cleaning and Ironing, priced **per piece**. A rider picks the clothes up in a 2-hour slot, drops them at a partner laundry, the laundry processes them and marks them ready, a rider collects and delivers them back. Customers pay by card, wallet, JazzCash, Easypaisa, Apple Pay / Google Pay or cash on delivery (online methods through Safepay, each shown once Safepay confirms it for our account), and follow everything live.
 
 **Market defaults**
 - Country Pakistan, city Lahore (multi-city ready: city → zones → areas).
@@ -140,30 +219,30 @@ Customers book Laundry (wash & fold), Dry Cleaning and Ironing, priced **per pie
 | Language | TypeScript (strict) |
 | Mobile apps | Expo (latest SDK), Expo Router, New Architecture, Hermes |
 | Mobile UI | Own design system in `packages/ui` built on NativeWind (Tailwind for RN) + React Native Reusables primitives; `expo-blur` + `react-native-reanimated` (v4) + `react-native-gesture-handler`; `@shopify/react-native-skia` for charts, route drawing and the glass "lens"; `expo-image`; `@shopify/flash-list` |
-| Mobile data | TanStack Query + typed API client; Zustand for small local UI state; MMKV for non-sensitive cache; `expo-secure-store` for tokens |
+| Mobile data | TanStack Query + `@dhulai/api-client` (Firebase transport from Phase 6); Zustand for small local UI state; MMKV for non-sensitive cache; React Native Firebase (Auth, Firestore, Realtime Database, Functions, Storage, Messaging, App Check, Crashlytics, Analytics, Remote Config) — auth tokens in the platform keychain/keystore through it |
 | Mobile platform | `expo-notifications`, `expo-location` (+ background location for riders), `expo-camera`, `expo-image-picker`, `expo-local-authentication`, `expo-haptics`, `expo-localization`, `expo-updates` |
-| Maps | Google Maps Platform: `react-native-maps` (Google provider) on mobile, `@vis.gl/react-google-maps` on web; Places Autocomplete restricted to Pakistan, Geocoding, Routes API for ETA |
+| Maps | Stylised prototype maps until the owner approves Google Maps (P1, F2). Then `react-native-maps` (Google provider) on mobile and `@vis.gl/react-google-maps` on web; Places Autocomplete (Pakistan), Geocoding and Routes only within the monthly free allowances |
 | Web | Next.js (App Router, Server Components, latest), Tailwind CSS (latest), shadcn/ui + Radix primitives themed to Dhulai, Motion (framer-motion successor), Lenis + GSAP ScrollTrigger on the marketing pages only, Tremor (or Recharts) for admin charts, next-intl for EN/UR |
-| Validation / contracts | Zod schemas in `packages/contracts`, shared by apps and API; OpenAPI generated from the API; typed client generated from OpenAPI |
-| Backend | NestJS (latest) on Node LTS, Fastify adapter |
-| Database | PostgreSQL 17+ with PostGIS (zones, distance), Prisma ORM (latest) with migrations |
-| Cache / queues | Redis + BullMQ (notifications, auto-assign, payouts, reports) |
-| Realtime | Socket.IO gateway on NestJS with Redis adapter (rider GPS, order status, chat) |
-| Files | S3-compatible object storage (Cloudflare R2 or AWS S3), private bucket for KYC with short-lived signed URLs, public CDN bucket for catalog images |
-| Auth | Phone OTP (customers, partners), email + password + TOTP 2FA (admins); short-lived JWT access tokens + rotating refresh tokens stored hashed; RBAC + permissions |
-| SMS / OTP | Adapter interface; Pakistani SMS provider chosen by owner (`[SMS PROVIDER]`); dev adapter logs codes to console |
-| Payments | Adapter interface with: card gateway `[PAYMENT GATEWAY]` (evaluate Pakistani gateways such as Safepay or PayFast — verify current docs), JazzCash Merchant API, Easypaisa Merchant API, Apple Pay / Google Pay via the card gateway if supported, Cash on delivery; webhooks verified with signatures |
-| Identity check | Adapter for CNIC verification and selfie face-match `[VERIFICATION PROVIDER]`; dev adapter returns a fake score |
-| Push | Expo Push Service (FCM / APNs underneath) |
-| Email | Resend or SES (receipts, admin alerts) |
-| Analytics | PostHog (product analytics, feature flags) |
-| Errors / monitoring | Sentry (all apps + API), OpenTelemetry traces on the API, uptime checks |
-| Testing | Vitest (packages, web, API unit), Jest + React Native Testing Library (mobile), Playwright (web E2E), Maestro (mobile E2E), Supertest (API e2e), MSW (mock API in Phases 1–5) |
+| Validation / contracts | Zod schemas in `packages/contracts`, shared by apps, Cloud Functions and the seed; callable request/response schemas are the typed API definition (no OpenAPI) |
+| Backend | **Firebase** (`docs/BACKEND_ARCHITECTURE.md`): Cloud Functions for Firebase 2nd gen in TypeScript (`apps/functions`) — callable functions, Safepay webhook, Firestore/Storage/Auth triggers, scheduled and task-queue functions. No NestJS, Express server, Docker or separate API host |
+| Database | Cloud Firestore (Native mode) for all business data, with transactions for money, slots and status; Firebase Realtime Database for rider live location, presence and typing. No PostgreSQL, PostGIS or Prisma |
+| Jobs | Cloud Tasks (task-queue functions) and Cloud Scheduler (scheduled functions); Firestore TTL policies for expiring data. No Redis or BullMQ |
+| Realtime | Firestore listeners (orders, chat, notifications) and Realtime Database (rider GPS), protected by Security Rules. No Socket.IO |
+| Files | Cloud Storage for Firebase: public catalogue images (resized WebP), private uploads, private KYC with 5-minute signed read URLs from a function |
+| Auth | Firebase Authentication: email or mobile number + password for customers, riders and laundry partners (sign-up email code, reset link; A1–A5); invited admins with an emailed one-time code (O3–O6); roles and permissions in custom claims; App Check on every call |
+| SMS / OTP | **None.** No SMS or phone OTP anywhere (A1). Codes and reset links go by email |
+| Payments | **Safepay** (`docs/PAYMENTS_SAFEPAY.md`): hosted checkout (WebView on mobile), webhooks verified with HMAC, server-to-server status checks, refunds through the official SDK; Dhulai Wallet and Cash on delivery internal. JazzCash, Easypaisa, Apple Pay and Google Pay only where Safepay confirms support |
+| Identity check | Manual review by admins at launch; an adapter for a CNIC / face-match provider only if the owner picks one `[VERIFICATION PROVIDER]` |
+| Push | Firebase Cloud Messaging (APNs key for iOS) + in-app inbox in Firestore |
+| Email | Brevo or Resend free tier (sign-up codes, admin codes, reset links, receipts, alerts) |
+| Analytics | Google Analytics for Firebase (product analytics) + Firebase Remote Config (feature flags, force update) |
+| Errors / monitoring | Firebase Crashlytics (mobile), Cloud Logging + Error Reporting (functions, web server), Cloud Monitoring alerts and uptime checks |
+| Testing | Vitest (packages, web, functions unit), Jest + React Native Testing Library (mobile), Playwright (web E2E), Maestro (mobile E2E), Firebase Emulator Suite + `@firebase/rules-unit-testing` (functions, rules, IDOR suite), MSW (mock API in Phases 1–5 and in tests) |
 | Tooling | ESLint (flat config) + Prettier, Husky + lint-staged, commitlint, Changesets, Renovate |
-| CI/CD | GitHub Actions; EAS Build / Submit / Update for mobile; Vercel for web; API + DB on a managed host (choose in Phase 6: Railway, Render, Fly.io or AWS; prefer a region close to Pakistan, e.g. Middle East or Mumbai) |
+| CI/CD | GitHub Actions (deploys with Workload Identity Federation); EAS Build / Submit / Update for mobile; Firebase App Hosting for the Next.js website (F7); Firebase CLI deploys for functions, rules, indexes and Remote Config; projects `demo-dhulai` (emulators), `dhulai-staging`, `dhulai-prod` |
 | Docs | `README.md`, `docs/` (architecture, runbooks), Storybook for the UI kit |
 
-If you believe any choice is wrong or outdated when you run, stop and explain with evidence before changing it.
+If you believe any choice is wrong or outdated when you run, stop and explain with evidence before changing it. The backend choice (Firebase + Safepay) is final as of 2026-12-21 (`docs/DECISIONS.md` F1–F8); `docs/BACKEND_ARCHITECTURE.md` is the authoritative description.
 
 ---
 
@@ -176,23 +255,25 @@ laundry-live/                      (repo; product name Dhulai)
 │  ├─ partner/         Expo app  · bundle id pk.dhulai.partner     · name "Dhulai Partner"   (riders + laundry partners)
 │  ├─ admin/           Expo app  · bundle id pk.dhulai.admin       · name "Dhulai Admin"
 │  ├─ web/             Next.js   · dhulai.pk (marketing + customer web) and /admin (admin panel) — or admin.dhulai.pk via middleware
-│  └─ api/             NestJS    · api.dhulai.pk
+│  └─ functions/       Cloud Functions for Firebase (TypeScript) · callable functions, Safepay webhook, triggers, jobs
 ├─ packages/
 │  ├─ tokens/          design tokens (colours, type, radius, spacing, shadows, motion, glass) → exported for NativeWind and Tailwind
 │  ├─ ui/              React Native design system (glass components, light/dark)
 │  ├─ ui-web/          Web design system (shadcn-based, same tokens)
 │  ├─ contracts/       Zod schemas + TS types for every entity and endpoint, enums, order state machine
-│  ├─ api-client/      typed client (generated from OpenAPI) + TanStack Query hooks
-│  ├─ mocks/           MSW handlers + realistic Lahore seed data used in Phases 1–5 and in tests
+│  ├─ api-client/      typed client (Firebase transport, typed by contracts) + TanStack Query hooks
+│  ├─ mocks/           MSW handlers + realistic Lahore seed data (Phases 1–5, tests, offline demo; source of the Firestore catalogue seed)
 │  ├─ i18n/            EN + UR strings, number/date/currency formatters (PKR, Asia/Karachi)
 │  ├─ utils/           shared helpers (phone, CNIC, money in paisa, dates)
 │  └─ config/          tsconfig, eslint, prettier, tailwind presets
 ├─ design/
 │  ├─ prototype/index.html
 │  └─ screens/*.jpg
+├─ firebase/           firestore.rules · firestore.indexes.json · database.rules.json · storage.rules · remoteconfig.template.json
+├─ scripts/seed/       Firestore seed (imports @dhulai/mocks) + verification
 ├─ docs/
 ├─ .github/workflows/
-├─ turbo.json · pnpm-workspace.yaml · package.json · README.md · CLAUDE.md
+├─ firebase.json · .firebaserc · turbo.json · pnpm-workspace.yaml · package.json · README.md · CLAUDE.md
 ```
 
 Bundle IDs above are proposals; confirm with the owner in Phase 1 (they may want to keep the old Android package for the Play listing — see Phase 10).
@@ -205,7 +286,7 @@ The code must be easy for a human to read, review and edit by hand, and easy for
 - **One responsibility per file.** Soft limit ~250 lines per file and ~50 lines per function; split when bigger.
 - **Clear layers, one direction of imports:** `app (routes/screens) → features → shared (components, hooks, lib) → packages`. Features never import from other features' internals — only from their `index.ts` public API. Enforce with ESLint (`import/no-restricted-paths` or `eslint-plugin-boundaries`).
 - **No business logic in screens/components.** Screens compose UI; logic lives in hooks/services; API calls only in `api/` files using `packages/api-client`.
-- **Naming conventions:** folders and files `kebab-case` (`order-card.tsx`), React components `PascalCase`, hooks `useSomething` in `use-something.ts`, constants `UPPER_SNAKE_CASE`, types/interfaces `PascalCase`, NestJS files `orders.controller.ts`, `orders.service.ts`, `orders.module.ts`, DTOs `create-order.dto.ts`. Tests next to the file: `order-card.test.tsx`, API e2e in `test/`.
+- **Naming conventions:** folders and files `kebab-case` (`order-card.tsx`), React components `PascalCase`, hooks `useSomething` in `use-something.ts`, constants `UPPER_SNAKE_CASE`, types/interfaces `PascalCase`, Cloud Functions files `checkout.callable.ts`, `orders.service.ts`, `orders.repository.ts`, `safepay.webhook.ts`. Tests next to the file: `order-card.test.tsx`; emulator and rules tests in `apps/functions/test/`.
 - **Path aliases** (`@/features/...`, `@dhulai/ui`, `@dhulai/contracts`) instead of long `../../../` imports.
 - **No magic values:** colours, spacing, routes, query keys, storage keys, limits and copy come from tokens, constants and i18n files.
 - **Comments explain "why", not "what".** Public functions, services and complex hooks get short TSDoc. Every package and app has its own `README.md` (purpose, scripts, folder map).
@@ -231,7 +312,7 @@ apps/customer/
 │  │  ├─ tracking/ chat/ orders/ club/ wallet/ account/ notifications/ help/
 │  ├─ components/            app-wide shared UI that is not in packages/ui
 │  ├─ hooks/                 app-wide hooks
-│  ├─ lib/                   api setup, query client, storage, analytics, sentry
+│  ├─ lib/                   api setup, query client, storage, analytics, crashlytics
 │  ├─ providers/             theme, i18n, query, auth providers
 │  ├─ constants/             routes, query keys, config
 │  └─ types/
@@ -254,32 +335,32 @@ apps/web/src/
 ```
 Server-only code in `server/` folders with `import "server-only"`; client components marked `"use client"` and kept small.
 
-**NestJS (`apps/api`)**
+**Cloud Functions (`apps/functions`)**
 ```
-apps/api/
+apps/functions/
 ├─ src/
-│  ├─ main.ts  app.module.ts
-│  ├─ config/                typed env + config modules
-│  ├─ common/                guards, decorators, interceptors, filters, pipes, utils
-│  ├─ infrastructure/        prisma, redis, queues, storage, mail, sms, push, payments (adapters), maps
+│  ├─ index.ts               exports function groups (auth, users, catalog, orders, payments …)
+│  ├─ config/                params and secrets (defineString / defineSecret), region, env check
+│  ├─ common/                guards (auth, role, permission, ownership), rate limit, idempotency,
+│  │                         errors (HttpsError mapping), logger, request id, zod helpers
+│  ├─ infrastructure/        firestore, rtdb, storage, fcm, email (Brevo/Resend), safepay (official SDK), crypto, maps
 │  ├─ modules/
 │  │  ├─ orders/
-│  │  │  ├─ dto/             create-order.dto.ts, order-response.dto.ts
-│  │  │  ├─ orders.controller.ts
-│  │  │  ├─ orders.service.ts
-│  │  │  ├─ orders.repository.ts
-│  │  │  ├─ orders.state-machine.ts
-│  │  │  ├─ orders.module.ts
-│  │  │  └─ orders.service.spec.ts
-│  │  ├─ auth/ users/ customers/ addresses/ catalog/ custom-items/ basket/ pricing/ promos/
-│  │  ├─ slots/ zones/ payments/ wallet/ club/ riders/ kyc/ partners/ dispatch/ tracking/
-│  │  ├─ chat/ notifications/ tickets/ ratings/ payouts/ finance/ analytics/ settings/ content/ audit/ admin-users/
-│  └─ realtime/              socket gateways
-├─ prisma/                   schema.prisma, migrations/, seed/
-├─ test/                     e2e tests, security (IDOR/role) suites, factories
+│  │  │  ├─ checkout.callable.ts      thin: validate → guard → service
+│  │  │  ├─ transition.callable.ts
+│  │  │  ├─ orders.service.ts         business rules
+│  │  │  ├─ orders.repository.ts      Firestore reads/writes and transactions
+│  │  │  ├─ orders.state-machine.ts   uses the machine from packages/contracts
+│  │  │  ├─ on-order-write.trigger.ts
+│  │  │  └─ orders.service.test.ts
+│  │  ├─ auth/ users/ catalog/ zones/ addresses/ slots/ basket/ pricing/ quotes/ promos/ referrals/
+│  │  ├─ payments/ wallet/ ledger/ payouts/ club/ reconciliation/ notifications/ riders/ kyc/
+│  │  ├─ vendors/ dispatch/ tracking/ chat/ support/ admin/ stats/ ops/
+├─ test/                     emulator e2e, security (IDOR / wrong role) suites, factories
 └─ README.md
+firebase/                    rules for Firestore, Realtime Database, Storage + their tests; indexes
 ```
-Controller = HTTP only; service = business rules; repository = database access; adapters for every external provider behind an interface.
+Callable / HTTPS / trigger files = transport only (validate, guard, call the service); service = business rules; repository = Firestore access; every external provider sits behind an interface in `infrastructure/`.
 
 **Packages:** each has `src/`, `index.ts`, `README.md`, tests, and its own `package.json` with `exports`. No package imports from an app.
 
@@ -329,21 +410,21 @@ The structure is part of the "Definition of done" for every phase: new code that
 
 ### 5.1 Customer app (`apps/customer`) — 27 screens + sheets
 1. **Onboarding** — 3-slide swipe carousel (auto-advance, spring dots): "Dhulai, ab asaan." / "Pick a slot. We do the rest." / "Pay your way."; Get started; Look around first (guest browsing).
-2. **Sign in** — phone (+92) → send code; Continue with Apple / Google.
-3. **Verify code** — 4–6 digit OTP, auto-fill (iOS one-time-code, Android SMS Retriever), resend timer, verified state.
+2. **Sign in / Sign up** — sign in with email or mobile number + password (no code); sign up with mobile number, email and password; forgot password sends an email reset link (A1–A4); Continue with Apple / Google ("coming soon", P7).
+3. **Verify email** — the 6-digit code emailed at sign-up only (iOS one-time-code auto-fill), resend timer, verified state. Never sent by SMS.
 4. **Home** — pickup address selector, theme button, notifications bell (badge), greeting, hero card with shirt illustration (parallax) + Book a pickup, live order strip (opens tracking), services grid (Laundry, Dry Clean, Ironing, Express), Dhulai Club banner, "Our promise" horizontal cards, Repeat last order, in-app push banner when the rider is near.
 5. **Notifications** — All / Orders / Offers filter, unread dots, mark all read, tap → deep link.
-6. **Snap to quote** — camera viewfinder, scan line, detection boxes pop in, found items list with estimate, Add all to basket. (Phase 3: simulated. Phase 8: optional ML/vision provider adapter; until then the admin confirms.)
+6. **Snap to quote** — camera viewfinder, scan line, detection boxes pop in, found items list with estimate, Add all to basket. (Phase 3: simulated. Later: optional ML/vision provider only with owner approval; until then the admin confirms.)
 7. **Service & items** — service chips (Laundry / Dry Cleaning / Ironing), category segment (Men / Women / Household), item cards with icon/photo, price per piece, Add → stepper morph, fly-to-basket, basket dock with live count and total; bottom card "Can't find your item? Add a custom piece".
 8. **Custom piece** — name, service, fabric chips, photos (multiple), quantity, details/care notes, typical price range; added to basket as "Quote pending"; admin sends a quote; customer gets a push and accepts in the basket before checkout.
 9. **Basket** — grouped by service, inline steppers, custom items with quote status, promo row (opens Offers sheet), pickup & delivery slot row, address row, "Care for this order" chips, bill breakdown (subtotal, pickup & delivery fee, express, promo, credit), total, Continue to payment.
 10. **Offers sheet** — enter code, available coupons with "Best value" tag, not-eligible state, one code per order.
 11. **Pickup & delivery slots** — day chips (next 6 days), 2-hour slot grid with live capacity (Full / 2 left / Popular), Express 24 h toggle, computed delivery date.
 12. **Address on map** — draggable map with fixed centre pin (lifts while dragging), search (Places, Pakistan only), use my location, saved place chips (Home / Office / custom), house/flat, landmark, rider note; zone check ("We don't serve this area yet" + waitlist).
-13. **Payment** — referral credit toggle, saved cards, Dhulai Wallet, JazzCash, Easypaisa, Apple Pay (iOS) / Google Pay (Android), Cash on delivery, add card; Pay button with processing state.
-14. **Add card** — live card preview, flips on CVV focus, brand detection, save card toggle, 3-D Secure handling (gateway web view / SDK).
+13. **Payment** — referral credit toggle, saved cards, Dhulai Wallet, JazzCash, Easypaisa, Apple Pay (iOS) / Google Pay (Android), Cash on delivery, add card; Pay button with processing state. Online methods go through Safepay; the server sends the list, so a method Safepay has not confirmed is simply not shown.
+14. **Add card** — live card preview, flips on CVV focus, brand detection, save card toggle, 3-D Secure handling. From Phase 8 card entry happens only on Safepay's hosted checkout (WebView on mobile); the app never sees card numbers.
 15. **Order placed** — check draw, confetti, summary (pickup, delivery, paid, saved), Track my order.
-16. **Live tracking** — full map, route, animated rider, home pin, ETA countdown, 5-step status bar, rider card (call masked number, chat), 4-digit delivery code, "arrived" push; iOS Live Activity + Android ongoing notification (Phase 8).
+16. **Live tracking** — full map, route, animated rider, home pin, ETA countdown, 5-step status bar, rider card (call masked number, chat), 4-digit delivery code, "arrived" push; iOS Live Activity + Android ongoing notification (Phase 9).
 17. **Live chat** — with rider (and support), masked numbers, typing indicator, quick replies, read receipts, image messages.
 18. **My orders** — Active / Past, progress bars, reorder, rate.
 19. **Order detail** — timeline, items, bill, receipt PDF/share, Reschedule, Get help, Report an issue, Cancel (rules: free until rider en route).
@@ -358,10 +439,10 @@ The structure is part of the "Definition of done" for every phase: new code that
 
 ### 5.2 Partner app (`apps/partner`) — role-based (Rider, Laundry partner)
 **Auth & onboarding**
-- **Partner sign in** — choose role (Rider / Laundry partner), phone + OTP (+ optional PIN and biometric unlock). Role comes from the server; a user only sees the app for roles they hold.
+- **Partner sign in** — choose role (Rider / Laundry partner), email or mobile number + password, forgot-password link (+ optional PIN and biometric unlock). Role comes from the server (custom claims); a user only sees the app for roles they hold.
 - **Rider registration** (4 steps): details & zone → live selfie (front camera, face oval, liveness hint) → CNIC number (validate format `#####-#######-#`) + front and back photos (document frame, glare check) → motorbike registration, driving licence (optional photo), payout account (JazzCash / Easypaisa / bank IBAN) + terms consent → Submit.
-- **Approval status** — Pending / Approved / Declined (with reason + "Update documents") / Banned (appeal via support); updates live via push + socket.
-- Laundry partners are created/invited by the admin (shop details, staff logins); staff accept an invite by OTP.
+- **Approval status** — Pending / Approved / Declined (with reason + "Update documents") / Banned (appeal via support); updates live via push + Firestore listener.
+- Laundry partners are created/invited by the admin (shop details, staff logins); staff accept an invite by setting a password from the emailed link (A5).
 
 **Rider**
 - **Shift home** — online/offline switch (glowing), today's stats (tasks, earnings, cash held), next task card, queue including "Collect from laundry · ready" and "Drop at laundry" tasks.
@@ -387,7 +468,7 @@ The structure is part of the "Definition of done" for every phase: new code that
 - **Riders & approvals** — Applications / Active / Banned & declined; review panel with selfie, CNIC front/back, face-match score, CNIC check, background check, vehicle, payout; **Approve / Decline (reason) / Ban / Restore**; every decision audited and pushed to the rider.
 - **Laundry partners** — create/invite, shops, staff, capacity, rates, performance, payouts.
 - **Catalog & quotes** — items table (name, category, icon or photo, price per service, turnaround, visible toggle), **Add / edit item** (live in customer app immediately), custom quote requests with photos → send quote.
-- **Finance & cash** — collected today by method (card, wallet, JazzCash/Easypaisa, COD), net revenue, cash with each rider + **Mark deposited**, money in vs out chart, partner payouts due, rider earnings due, customer wallet liability, refunds, gateway fees, full ledger with filters + CSV/PDF export, daily close report.
+- **Finance & cash** — collected today by method (card and other Safepay methods, wallet, COD), net revenue, cash with each rider + **Mark deposited**, money in vs out chart, partner payouts due, rider earnings due, customer wallet liability, refunds, gateway fees, full ledger with filters + CSV/PDF export, daily close report.
 - **Customers** — list, segments (new, loyal, high value, at risk), profile drawer (orders, wallet, addresses, notes), send promo, block.
 - **Promotions** — codes (percent / flat / free delivery), max discount, validity, usage limits, eligible services, first-order-only, preview; referral rules.
 - **Settings** — zones & areas (map polygons), slots & capacity per zone, fees (free-pickup threshold, delivery fee, express surcharge), Club plans, partner commission, cancellation & damage policy, app versions (force update), content (FAQ, privacy, terms), admin users and roles.
@@ -397,7 +478,7 @@ The structure is part of the "Definition of done" for every phase: new code that
 
 ### 5.4 Website (`apps/web`)
 - **Marketing site** — hero (Dhulai, ab asaan.), instant price calculator, three services, how it works, live-tracking feature, Dhulai Club, app download badges, FAQ, areas served (Lahore zones), footer; SEO (metadata, sitemap, robots, Open Graph, JSON-LD LocalBusiness), Light / Dark.
-- **Customer web app** — sign in (OTP), catalogue + basket, custom piece, checkout (address, slot, payment), order tracking with live map, account (orders, addresses, payment methods, wallet).
+- **Customer web app** — sign in (email or mobile + password) and sign up (email code), catalogue + basket, custom piece, checkout (address, slot, payment), order tracking with live map, account (orders, addresses, payment methods, wallet).
 - **Become a partner** pages (rider sign-up info → download Partner app; laundry partner enquiry form).
 - **Legal** — privacy policy, terms, refund policy (content editable by admin).
 
@@ -432,7 +513,7 @@ Each phase lists **Goal**, **Tasks**, **Definition of done**. Do them in order.
 1. Confirm the legacy tag exists (`legacy-skoon-v1` on commit `e3e79f3`); if not, create it. Remove every legacy file from `main` (old `App.js`, `index.js`, `android/`, `ios/`, bundle, Flow/Buck configs, lockfile v1).
 2. Write a security note in `docs/SECURITY_NOTES.md`: the old Google Maps key and Android signing passwords were public in git history → owner must revoke/rotate (do not print the values).
 3. Initialise pnpm workspaces + Turborepo + TypeScript project references; shared `packages/config` (tsconfig, ESLint flat config, Prettier, Tailwind preset).
-4. Create empty-but-running apps: `apps/customer`, `apps/partner`, `apps/admin` (Expo Router, New Architecture, dev client), `apps/web` (Next.js App Router), `apps/api` (NestJS placeholder health endpoint).
+4. Create empty-but-running apps: `apps/customer`, `apps/partner`, `apps/admin` (Expo Router, New Architecture, dev client), `apps/web` (Next.js App Router), `apps/api` (NestJS placeholder health endpoint; replaced by `apps/functions` in Phase 6 under the Firebase architecture).
 5. `packages/tokens` from section 4 (light + dark), exported to NativeWind and Tailwind; fonts (Outfit, Inter, Noto Nastaliq Urdu) loaded in all apps.
 6. Brand assets: SVG logo, app icons (iOS/Android adaptive, light/dark/tinted), splash screens, favicons, OG image — generated from the hanger mark.
 7. `packages/contracts` skeleton with the enums and the state machine from 5.6; `packages/utils` (money in paisa, PKR formatting, phone +92, CNIC validation, Asia/Karachi dates) with unit tests.
@@ -478,96 +559,248 @@ Each phase lists **Goal**, **Tasks**, **Definition of done**. Do them in order.
 **Goal:** every web page from 5.3 and 5.4, responsive (360 px → 1440 px+), light/dark, with motion.
 **Tasks**
 1. Marketing site with Lenis + GSAP reveal/parallax, instant price calculator, SEO, Open Graph images, sitemap.
-2. Customer web app: OTP sign-in, catalogue, custom piece, basket, checkout, tracking map, account.
+2. Customer web app: sign-in (since changed to email or mobile + password, A1–A5), catalogue, custom piece, basket, checkout, tracking map, account.
 3. Admin web: layout with sidebar + top bar (search, theme toggle, profile), pages — Overview & insights, Orders, Live dispatch, Riders & approvals (review panel), Laundry partners, Catalog & quotes, Finance & cash (ledger), Customers, Promotions, Settings, Audit log; tables with sorting, filters, pagination, CSV export; charts.
 4. Route protection scaffolding (middleware) with mocked roles.
 5. Playwright E2E for: price calculator, checkout with mocks, admin approve rider, admin add item.
 6. Lighthouse ≥ 95 (performance, accessibility, SEO) on the marketing home page.
 **Definition of done:** all web pages in `design/screens/*web*` exist and match; responsive; both themes; Playwright green. **UI is now complete across all apps.** Produce a UI completion report with screenshots of every screen in both themes.
 
-### PHASE 6 — Backend foundation: API, database, auth and roles
-**Goal:** production-grade NestJS API with PostgreSQL, authentication, RBAC, files and the core catalog.
-**Tasks**
-1. Choose and document hosting (API, Postgres + PostGIS, Redis, object storage) for staging and production; infrastructure as code where reasonable; Docker Compose for local dev.
-2. Prisma schema for all entities: users, roles & permissions, customer profiles, partner profiles (rider, laundry partner, staff), KYC documents, devices & push tokens, cities/zones/areas (PostGIS polygons), addresses (geo point), services, categories, items (+ per-service prices, visibility, images), promos, referrals, club plans & memberships, wallets & ledger entries (double-entry), payment methods (tokenised references only), slots & capacity, baskets, orders, order items, custom items & quotes, order events, assignments, bag tags, proofs (photos, codes), chats & messages, notifications, tickets/claims, ratings & tips, payouts, cash deposits, settings, content pages, audit logs. Money as integer paisa.
-3. Auth module: phone OTP (rate-limited, hashed codes, 5-minute expiry, attempt limits, verified only on server), admin email + password (Argon2id) + TOTP 2FA, JWT access (15 min) + rotating refresh tokens (hashed, device-bound, revocable), logout everywhere, account deletion.
-4. RBAC guard + permission decorators; ownership checks (a customer can only read their own data — fixes old issue S-3).
-5. Files module: signed upload URLs (size/type limits, image re-encoding, EXIF strip), private KYC bucket with short-lived signed read URLs, virus scan hook.
-6. Catalog, zones, slots, content, settings endpoints (public read + admin write).
-7. OpenAPI generation → `packages/api-client` regenerated; contracts aligned with `packages/contracts`.
-8. Security baseline: Helmet, CORS allow-list, rate limiting (Redis), request validation, consistent error format, request IDs, structured logging (pino), Sentry, health/readiness endpoints.
-9. Seed script for Lahore (zones, items, prices, admin user from env).
-10. Tests: unit for auth, guards, money utils; e2e for OTP login, token refresh, role denial, ownership denial.
-**Definition of done:** staging API deployed over HTTPS; auth works from a REST client; OpenAPI docs at `/docs` (protected in production); tests green.
+### PHASE 6 — Firebase foundation: projects, auth, roles, rules and seed
 
-### PHASE 7 — Orders engine, pricing, promos, wallet and payments
-**Goal:** a customer can place and pay for a real order; all money logic lives on the server.
-**Tasks**
-1. Basket service: server-side pricing (items, express, fees, promo, credit, club benefits), quote line items for custom pieces, idempotent checkout.
-2. Slot capacity reservation with expiry; delivery date calculation by service turnaround.
-3. Order creation + state machine enforcement (5.6) + order events; cancellation rules and fees; reschedule.
-4. Promotions and referrals engine with usage limits and abuse checks (device + phone).
-5. Wallet: double-entry ledger, top-ups, cashback, auto top-up, refunds to wallet/source.
-6. Payments module with adapters: card gateway (tokenisation, 3-D Secure, webhooks with signature verification), JazzCash, Easypaisa, Apple Pay / Google Pay (via gateway if supported), COD; reconciliation job; failure/retry flows; sandbox credentials from env.
-7. Club memberships (recurring billing via gateway or manual renewals with reminders).
-8. Receipts (PDF + email) and invoice numbers.
-9. Wire the **customer app and customer web** to the real API for: auth, profile, addresses (Places + Geocoding with server-side zone check), catalog, basket, slots, promos, checkout, payments, wallet, orders list/detail. Keep MSW only for tests.
-10. Tests: pricing matrix (every fee/promo combination), state machine transitions, payment webhooks (valid/invalid signature, duplicate), wallet ledger balancing.
-**Definition of done:** a real order can be placed and paid on staging from the iOS app, Android app and web; totals always come from the server; tests green.
+**Goal:** staging runs on Firebase with real accounts, roles and Security Rules. Development runs fully on the Emulator Suite. The catalogue is seeded from the existing mock data. Customer and partner sign-up, sign-in and reset, and admin sign-in, work end to end against Firebase.
 
-### PHASE 8 — Operations: partners, KYC, dispatch, realtime, notifications
-**Goal:** the full physical workflow works end to end with real devices.
 **Tasks**
-1. Rider registration API: KYC uploads, CNIC format + uniqueness check, verification adapter (face match, CNIC check) with a manual-review fallback; application status; approve / decline (reason) / ban / restore with audit and push.
-2. Laundry partners: invites, shops, staff accounts, capacity, order intake, stage updates, mark done.
-3. Dispatch: assignment (manual + auto-assign using distance from PostGIS, rider load, rating, zone), reassignment, task queue for riders (pickup, drop at laundry, collect from laundry, deliver).
-4. Realtime gateway (Socket.IO + Redis adapter, JWT auth on connect, rooms per order/rider/admin): rider GPS stream (throttled, stored with retention policy), order status events, chat messages, admin live dispatch map.
-5. Proofs: bag tag scan, item counts with customer confirmation on mismatch, photos, delivery code verification, COD collection.
-6. Chat with masked contact (in-app chat; masked calling via a provider if available, else call through support).
-7. Notifications: Expo Push (customers, partners, admins) with templates and deep links, SMS fallback for critical events, in-app notification centre, preference settings; iOS Live Activity / Android ongoing notification for active orders.
-8. Tickets/claims, ratings and tips (tips credited to rider earnings).
-9. Wire the **partner app** and the realtime parts of the **customer app** (tracking, chat, push) to the real API.
-10. Tests: dispatch algorithm, KYC state transitions, socket auth, delivery code verification, background location on a real Android and iPhone.
-**Definition of done:** on staging, a full loop works on real devices: customer orders → admin/auto assigns → rider picks up with counts → laundry processes and marks done → rider collects and delivers with the code → customer rates and tips; all live updates arrive.
 
-### PHASE 9 — Admin and analytics backend; finish all integrations
-**Goal:** admin app and admin web fully live; every number is real.
-**Tasks**
-1. Admin APIs: orders management, dispatch, riders, partners, customers, catalog (create/edit/hide, image upload), custom quotes, promotions, settings (zones with polygon editor, slots, fees, club plans, commission, policies, content, app version/force update), admin users and roles, audit log.
-2. Analytics: event pipeline (server events + PostHog), aggregated reporting tables/materialised views, insights endpoints (revenue, orders by hour, service mix, areas, funnel, repeat rate, AOV, turnaround, ratings, leaderboards), date ranges, CSV/PDF export.
-3. Finance: daily close, payment-method breakdown, cash-with-riders and deposits, partner payouts and rider earnings (BullMQ scheduled jobs + approval step), refunds, gateway fee tracking, wallet liability, full ledger views, exports.
-4. Wire the **admin app** and **admin web** to the real API; remove remaining mocks from production builds.
-5. Urdu translations complete for all apps (review by a native speaker; owner provides).
-6. Tests: report correctness against seeded data, permission matrix (Operations vs Finance vs Support), export files.
-**Definition of done:** every admin screen shows live staging data; finance reports reconcile with the ledger; no mock data in production builds.
+1. **Projects and regions.**
+   - Create `dhulai-staging` (Blaze) and use `demo-dhulai` for the emulators. Create `dhulai-prod` only when the owner approves (it can wait until Phase 10).
+   - Measure latency from Lahore and record decision F5 (Firestore + Functions region, Realtime Database region, bucket region).
+   - Set budgets and alerts (`docs/COSTS_AND_QUOTAS.md` §5).
+   - Register the apps (bundle IDs per environment). Turn on App Check providers and email enumeration protection, and upgrade to Identity Platform for blocking functions.
+   - Set up GitHub Actions deploys with Workload Identity Federation, so no service-account JSON exists.
+2. **Repository** (owner approval for each package, rule 0.1.4).
+   - Add `apps/functions` (TypeScript, Node LTS, Cloud Functions 2nd gen), `firebase.json`, `.firebaserc`, and `firebase/` (rules, indexes, Remote Config template).
+   - Add `scripts/seed/`. Add the root scripts `pnpm emulators` and `pnpm seed`.
+   - **Remove the Phase 1 NestJS placeholder `apps/api`**, its CI build step and the `nestjs` tsconfig preset, after showing the owner the exact diff.
+3. **Secrets:** create the Secret Manager entries (code pepper, field-encryption key, email API key). Read them through `defineSecret`. Write a boot check that refuses to start with a missing secret.
+4. **Auth functions** (`docs/AUTH_SPEC.md`):
+   - Customer and rider sign-up with an emailed code (A2); sign-in by email or mobile number + password with lockout (A1, A4); single-use 30-minute reset links (A3).
+   - Admin invite and email-code sign-in, re-authentication, at most 2 / at least 1 main admin, permissions one by one (O3–O6).
+   - Custom claims, `sessionEpoch` revocation, `beforeUserSignedIn`, sign out everywhere, device list, account deletion.
+   - Email through Brevo or Resend (decision F4), with a verified sender domain on staging.
+5. **Security Rules** for Firestore, Realtime Database and Storage, default deny, covering every Phase 6 collection.
+   - **IDOR rules test suite** with `@firebase/rules-unit-testing`.
+   - App Check enforced in staging.
+6. **Data:**
+   - `users`, `phoneIndex`, admin roster, `settings`, `services`, `catalogItems`, `catalog/published` (`docs/DATA_MODEL.md`).
+   - Firestore TTL policies; indexes file.
+7. **Catalogue seed** (`docs/DATA_MODEL.md` §4):
+   - `scripts/seed` imports the existing `@dhulai/mocks` exports without changing them: the three service options **Laundry (Wash & Fold), Dry Cleaning and Ironing (Steam Ironing)** with their icons and turnaround times, the Men / Women / Household items, every price per service, fees (including Express 24 h), and price ranges.
+   - It writes Firestore with each item's icon kept and `imagePath` empty.
+   - It also seeds Lahore zones, the first main admin from env, and test accounts on staging.
+   - **A verification test proves the published catalogue equals the mock catalogue**: the same three services (Laundry, Dry Cleaning, Ironing) in the same order, item by item and price by price, and that every icon and image reference resolves.
+8. **Firebase transport in `@dhulai/api-client`:**
+   - Callable wrapper, error mapping to `ApiError`, Firestore read helpers, App Check and emulator wiring.
+   - React Native Firebase in the three Expo apps (dev clients rebuilt); Firebase JS SDK + session-cookie route handlers in `apps/web`.
+   - **Switch only auth, profile and catalogue read to Firebase.** Every other area stays on `@dhulai/mocks` behind the existing `*_API_MOCKS` switch. **No screen code changes.**
+9. **Observability baseline:** structured logger, request IDs, Error Reporting, Crashlytics in the three apps, the `ops-health` function.
+10. **Tests:**
+    - Unit tests for auth helpers, guards, rate limits, code hashing and claims.
+    - Emulator tests for every auth function: happy path, validation, unauthenticated, wrong role, another user's IDs, lockout, resend cooldown, duplicate email or number.
+    - Rules tests.
+    - Seed verification.
+    - The existing app and web test suites still pass against mocks.
 
-### PHASE 10 — Hardening, QA, release and handover
-**Goal:** secure, tested, observable, published.
+**Definition of done:**
+- `pnpm emulators` + `pnpm seed` start a complete local backend at no cost.
+- Staging is deployed, and a customer, a rider and an admin can sign up or sign in from the iOS app, the Android app and the web against staging.
+- The catalogue shown by the apps comes from Firestore and matches the mock data exactly.
+- Rules and function security tests are green, and `apps/api` is gone.
+- The phase report has the endpoint table and the actual staging costs so far.
+
+### PHASE 7 — Core business backend: catalogue admin, pricing, zones, addresses, slots, baskets, quotes and orders
+
+**Goal:** a customer can build a basket, pick a slot and address in a served zone, and place an order (cash on delivery for now). All prices and totals come from the server, and admins manage the catalogue and quotes.
+
 **Tasks**
-1. Security review against OWASP ASVS (API) and MASVS (mobile): auth flows, IDOR checks on every route, rate limits, input validation, file upload safety, secrets, dependency audit (`pnpm audit` clean of high/critical), certificate pinning decision, jailbreak/root detection decision, data retention and deletion (KYC images, GPS history).
-2. Privacy & compliance for Pakistan: privacy policy and terms (owner/legal to approve), consent for location/camera/KYC, data minimisation, account deletion in app (required by Apple and Google), PCI scope kept minimal by never touching raw card numbers.
-3. Testing: unit coverage targets on money/state logic (≥ 90%), API e2e, Playwright web E2E, Maestro mobile E2E for the main flows, load test (k6) on order placement, realtime and auth; accessibility audit (VoiceOver, TalkBack); RTL Urdu pass; low-end Android performance pass.
-4. Observability: Sentry release health, alerts (error rate, payment failures, webhook failures, queue backlog), uptime monitors, dashboards, log retention.
-5. CI/CD: preview builds per PR (web on Vercel, mobile via EAS Update channels), staging → production promotion, database migration safety checks, backups and restore drill.
-6. App stores: EAS Build/Submit for 3 apps; Play Store target SDK at the current required level; store listings (EN + UR), screenshots from the real apps, privacy labels / data safety forms, review notes and demo accounts. Decide with the owner: new Dhulai listings (recommended) or update the old Android listing (needs the old keystore or a Play App Signing upload-key reset).
-7. Production launch checklist: domains (`dhulai.pk`, `api.dhulai.pk`, `admin.dhulai.pk` or `/admin`), DNS, SSL, email sender domain (SPF/DKIM/DMARC), payment gateway live credentials, SMS sender ID, Google Maps keys restricted per app/bundle/domain, push certificates, seed production settings and zones.
-8. Documentation and handover: `README`, architecture, runbooks (incident, payment failure, rider ban appeal, refund), admin user guide, how to release, how to rotate secrets, environment variables list.
-**Definition of done:** production is live; all three apps submitted/approved; monitoring and alerts active; documentation complete; a final report listing everything delivered.
+
+1. **Catalogue admin:** create, edit and hide items, per-service prices, sort order. The service options **Laundry, Dry Cleaning and Ironing** (plus the Express 24 h option) stay exactly as they are; admins edit their prices and turnaround times, but cannot delete or rename the three services.
+   - **Image upload** to Storage with server-side processing (WebP sizes, EXIF strip) and `imagePath` on the item; the icon stays as the fallback.
+   - The published catalogue rebuilds and is live in the apps right away (§5.3).
+2. **Zones and areas:** GeoJSON polygons, point-in-zone check in functions, waitlist.
+   - Optional Places / Geocoding behind a flag, within free allowances (decision F2). The default is pin + area picker, with no paid Maps calls.
+3. **Addresses:** CRUD with a server zone check (trigger). Saved place labels.
+4. **Slots:** templates per zone (2-hour windows 9 am–10 pm), capacity per slot, holds with expiry (Cloud Task + TTL), Express 24 h, delivery date from the longest service turnaround.
+5. **Basket and pricing service:**
+   - Items, express, delivery fee and free threshold, promo, referral credit, Club benefits.
+   - Integer paisa, one pure pricing module with a full test matrix, used by `basket-quote` and `orders-checkout`.
+6. **Custom pieces and quotes:**
+   - Photos uploaded to Storage (this also closes W7 on web).
+   - Admin quote, customer accept or decline, in-app notification document (push arrives in Phase 9).
+7. **Orders:**
+   - Idempotent `orders-checkout` (cash on delivery and wallet-ready).
+   - DH number counter; the state machine service (§5.6) with transactional transitions and `orders/{id}/events`.
+   - Cancellation rules and fee, reschedule, delivery code (hashed, single use).
+8. **Promotions and referrals:** percent with cap, flat, free delivery, first-order-only, usage limits, eligible services, abuse checks (install ID, phone, address).
+9. **Wire to Firebase:** the customer app and customer web for catalogue, addresses, slots, basket, custom pieces, promos, checkout (cash on delivery) and the orders list and detail; the admin app and admin web for catalogue and quotes. Mocks stay for tests.
+10. **Tests:**
+    - Pricing matrix (every fee, promo, credit and Club combination).
+    - State machine transitions (allowed and refused, by role).
+    - Slot capacity under concurrent checkouts.
+    - Idempotent checkout.
+    - Rules and IDOR tests for every new path.
+    - Catalogue image upload rejects bad files.
+
+**Definition of done:**
+- On staging, a cash-on-delivery order is placed from iOS, Android and web. Totals always come from the server.
+- An admin adds an item with a photo and it appears in the customer app.
+- All tests are green, and the endpoint table is in the report.
+
+### PHASE 8 — Payments and finance: Safepay, refunds, wallet, ledger, payouts and reconciliation
+
+**Goal:** real online payments through Safepay (sandbox on staging), a balanced double-entry ledger, and every money flow (wallet, refunds, rider earnings, partner payouts, cash on delivery) correct on the server.
+
+**Tasks**
+
+1. **Before coding**, re-read Safepay's official docs and SDK. Get written answers to the open questions in `docs/PAYMENTS_SAFEPAY.md` §9, at least Q1, Q3 and Q4. Store the sandbox credentials in Secret Manager.
+2. **Checkout with Safepay:**
+   - Tracker + TBT + checkout URL on the server.
+   - Mobile WebView (`react-native-webview`, owner approval) and web redirect.
+   - A "confirming payment" state that waits for the server.
+   - Abandoned-payment expiry.
+3. **Webhook function:** raw-body HMAC verification, `evt_` dedupe, age check, status-API verification, a transactional state change, a 2xx reply within 10 s.
+4. **Status-check fallback** (Cloud Task) and the Finance "check with Safepay" action.
+5. **Refunds and reversals** through the official SDK, with the documented limits (partial total ≤ paid, Raast full only, cards ≤ 90 days, reversal before settlement). Timeout handling with no blind retry; re-authentication and audit.
+6. **Wallet and ledger:**
+   - Double-entry ledger and account balances.
+   - Wallet top-up through Safepay, pay by wallet, 2% cashback on delivery, refund to wallet.
+   - Auto top-up only if Safepay confirms merchant-initiated charges (Q6).
+7. **Payment methods list** driven by the server and Remote Config. JazzCash, Easypaisa, Apple Pay and Google Pay stay hidden until Safepay confirms them (Q1, Q2). Saved cards only through Safepay tokenisation.
+8. **Club memberships:** Safepay subscriptions if confirmed (Q7), otherwise manual renewal with reminders. Benefits applied on the server.
+9. **Finance backend:**
+   - Rider earnings (task pay, tips at 100%), partner payouts (platform fee 12% default), weekly statements (scheduled).
+   - Mark paid with a reference (re-authentication, idempotent per period).
+   - Cash-on-delivery cash with riders and Mark deposited.
+   - Gateway fee records.
+   - **Daily reconciliation** with alerts.
+10. **Receipts:** invoice numbers, receipt email (through the email provider) and the receipt PDF.
+11. **Wire to Firebase:** payments, wallet, Club and receipts in the customer app and web; Finance & cash in the admin app and admin web.
+12. **Tests:**
+    - Webhooks: valid, invalid, missing or tampered signature; duplicates; out of order; amount, currency or order mismatch.
+    - Redirect alone never marks paid.
+    - Idempotent checkout and refunds.
+    - Refund limits.
+    - Ledger balancing in every scenario.
+    - Reconciliation detects a seeded mismatch.
+    - A real sandbox card payment, a failed payment and a refund on staging.
+
+**Definition of done:**
+- On staging, an order is paid by card through the Safepay sandbox from iOS, Android and web, and is marked paid only by the verified webhook or status check.
+- A refund completes, the ledger balances, and the daily reconciliation report is clean.
+- All tests are green, and the endpoint table is in the report.
+
+### PHASE 9 — Notifications and real-time operations: push, inbox, email, riders, laundries, dispatch, tracking, chat, claims and ratings
+
+**Goal:** the full physical workflow works end to end on real devices with live updates.
+
+**Tasks**
+
+1. **Push and inbox:**
+   - FCM for the three apps (APNs key for iOS; `expo-notifications` or React Native Firebase Messaging, owner approval).
+   - Templates and deep links, preference settings, the in-app notification centre.
+   - Email workflows: order confirmation, delivered, claim updates, partner invite, rider decisions.
+   - iOS Live Activity and Android ongoing notification for active orders, if the owner approves the native work.
+2. **Rider registration and KYC:**
+   - Uploads to the private KYC path.
+   - CNIC format check, encrypted CNIC + HMAC uniqueness.
+   - Manual review in admin (an identity-verification provider only if the owner picks one later).
+   - Approve, decline (reason), ban, restore, each with audit, push and claims update.
+   - Approval status updates live (Firestore listener + push).
+3. **Laundry partners:** invites (A5: set a password from the emailed link), shops, staff, capacity, order intake, stage updates (Received → Washing → Pressing → Ready), Mark done that notifies the rider.
+4. **Dispatch:**
+   - Manual assignment, suggested rider (distance by haversine from the latest location, load, rating, zone), auto-assign all, reassignment.
+   - The rider task queue: pickup, drop at laundry, collect from laundry, deliver.
+5. **Live tracking:**
+   - Rider location to Realtime Database with the GPS budget (`docs/BACKEND_ARCHITECTURE.md` §8).
+   - Tracking access granted on assignment and revoked on delivery.
+   - Customer map and ETA.
+   - Admin live dispatch map.
+   - Background location for riders (foreground service on Android, iOS permission copy).
+   - **Maps:** stylised maps stay until the owner approves Google Maps (P1 / F2). Maps SDK display on mobile is free; Routes and ETA calls only within free allowances.
+6. **Proofs:** bag tag scan (scanner library needs owner approval), item counts with customer confirmation on a mismatch (server reprices), photos, delivery code check, cash collection.
+7. **Chat:** Firestore messages under rules, a push trigger, typing and presence in Realtime Database, image messages through Storage, masked contact (calls go through support; no masked-calling provider).
+8. **Support:** tickets and damage claims within 48 h, ratings and tips (tips credited to rider earnings through the ledger).
+9. **Wire to Firebase:** the partner app (every rider and laundry screen); the realtime parts of the customer app and web (tracking, chat, push, notifications); admin dispatch, riders, partners and support.
+10. **Tests:**
+    - Dispatch suggestion.
+    - KYC state transitions.
+    - Rules for tracking and chat (non-participants refused).
+    - Delivery code check.
+    - GPS throttle rule.
+    - Background location on a real Android phone and iPhone.
+    - Push delivery on both platforms.
+
+**Definition of done:** on staging, a full loop works on real devices with every live update arriving:
+1. The customer orders and pays.
+2. An admin or auto-assign gives the job to a rider.
+3. The rider picks up with counts.
+4. The laundry processes the order and marks it done.
+5. The rider collects and delivers with the code.
+6. The customer rates and tips.
+
+All tests are green.
+
+### PHASE 10 — Admin integration, analytics, monitoring, security testing and production launch
+
+**Goal:** every admin screen shows live data. The system is hardened, observable, backed up and published.
+
+**Tasks**
+
+1. **Admin integration:**
+   - Orders management, customers (segments, block), promotions, settings (zones with polygon editor, slots, fees, Club plans, commission, policies, content, app versions / force update), admin users, audit log viewer.
+   - **Remove all mock code from production builds** (`@dhulai/mocks` stays for tests and the offline demo only).
+2. **Analytics and reporting:**
+   - `stats/*` aggregates maintained by triggers and a daily roll-up; Firestore `count()`/`sum()` for ad-hoc totals.
+   - Insights (revenue, orders by hour, service mix, areas, funnel via Google Analytics, repeat rate, AOV, turnaround, ratings, leaderboards), date ranges, CSV/PDF export.
+   - BigQuery export only if needed and approved.
+3. **Monitoring and alerts:** Cloud Monitoring alerts (function error rate, payment and webhook failures, reconciliation differences, Firestore reads and Realtime Database download spikes), Crashlytics velocity alerts, uptime check on the website and `ops-health`, log retention.
+4. **Backups:** Firestore PITR + scheduled backups in production, Storage retention rules, **a restore drill into staging**, KYC and GPS retention jobs.
+5. **Performance and cost pass:** listener audit, query and index review, function cold starts (`minInstances` only with a reason and approval), image sizes, a 60 fps check on a mid-range Android, a load test against staging (k6 or the Firebase emulator load scripts) on checkout, auth and tracking writes.
+6. **Security testing:**
+   - OWASP ASVS (backend) and MASVS (mobile) review.
+   - Full IDOR / rules suite, App Check enforcement verified, rate limits.
+   - File upload safety, secrets audit (no secret outside Secret Manager), dependency audit clean of high/critical.
+   - Certificate pinning and jailbreak/root detection decisions; data retention and deletion.
+   - Privacy and compliance for Pakistan (owner and legal approve the policy texts); account deletion in the apps.
+7. **CI/CD:** preview channels (App Hosting / Hosting preview, EAS Update channels), staging → production promotion, rules and index deploy checks, a functions smoke test after deploy.
+8. **Production launch:**
+   - Create `dhulai-prod` (Blaze, budget alerts) and deploy functions, rules, indexes and Remote Config.
+   - Domains (`dhulai.pk`, App Links / Universal Links for reset links), DNS, SSL, email sender domain (SPF/DKIM/DMARC).
+   - Safepay **live** credentials in Secret Manager and the live webhook endpoint.
+   - Restricted Google API keys, APNs key, seeded production settings, zones and catalogue (with the seed verification).
+9. **App stores:** EAS Build/Submit for the 3 apps, store listings, privacy labels / data safety, review notes and demo accounts.
+10. **Documentation and handover:** runbooks (incident, payment failure, webhook outage, rider ban appeal, refund, restore from backup, rotate a secret), admin user guide, release guide, environment variable and secret list (names only).
+
+**Definition of done:**
+- Production is live on Firebase with Safepay live, and all three apps are submitted or approved.
+- Budgets, monitoring and alerts are active, and a backup restore has been tested.
+- Documentation is complete, with a final report listing everything delivered.
 
 ---
 
 ## 7. Things to ask the owner (collect answers in Phase 1, keep in `docs/DECISIONS.md`)
 - Bundle IDs / package names and whether to reuse the old Android listing.
 - Domain names.
-- Hosting preference and budget.
-- Card payment gateway, JazzCash and Easypaisa merchant accounts.
-- SMS provider and sender ID.
+- Budget limits for the Firebase billing account (staging, production) and who receives alerts.
+- Firebase / Google Cloud regions (decision F5) and website hosting (F7).
+- Safepay merchant account (sandbox now, live before launch) and the answers to `docs/PAYMENTS_SAFEPAY.md` §9.
+- Email provider (Brevo or Resend) and the sender domain.
 - Identity-verification provider for CNIC + face match (or manual review only at launch).
 - Club plan prices, delivery fees, commission %, cancellation and damage policies.
 - Urdu translation reviewer.
 - Apple Developer and Google Play accounts (owner's organisation).
 
-Until an answer arrives, use the defaults in this file and adapters with dev implementations, and list the open item in the phase report.
+Until an answer arrives, use the defaults in this file, the Emulator Suite and provider interfaces with dev implementations, and list the open item in the phase report.
 
 ---
 

@@ -1,6 +1,6 @@
 # @dhulai/contracts
 
-Zod schemas, TypeScript types, enums and state machines shared by the apps and the API. Later phases add every entity and endpoint schema here; the API validates every request with them.
+Zod schemas, TypeScript types, enums and state machines shared by the apps, the Cloud Functions and the seed scripts. Later phases add every entity and operation schema here; every callable function validates its request and response with them (`docs/BACKEND_API.md`).
 
 Now:
 

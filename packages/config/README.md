@@ -7,7 +7,7 @@ Shared tooling config.
 | `@dhulai/config/tsconfig/base.json`                 | strict base for every workspace                                                                                                                                  |
 | `…/tsconfig/library.json`                           | shared packages (composite, project references)                                                                                                                  |
 | `…/tsconfig/expo.json`                              | Expo apps, together with `expo/tsconfig.base`                                                                                                                    |
-| `…/tsconfig/nextjs.json` · `…/tsconfig/nestjs.json` | web and API                                                                                                                                                      |
+| `…/tsconfig/nextjs.json` · `…/tsconfig/nestjs.json` | web; the Phase 1 API placeholder (`nestjs.json` is removed with `apps/api` in Phase 6)                                                                           |
 | `@dhulai/config/eslint`                             | `createConfig({ tsconfigRootDir, react, env, boundaries, extra })`: ESLint flat config with type-checked rules and feature boundaries (`docs/CODE_STRUCTURE.md`) |
 | `@dhulai/config/prettier`                           | Prettier settings                                                                                                                                                |
 | `@dhulai/config/tailwind/native-preset`             | Tailwind 3 preset for NativeWind (mobile)                                                                                                                        |
