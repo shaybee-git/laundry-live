@@ -9,6 +9,9 @@ export const ROUTES = {
   // Customer web app
   app: '/app',
   signIn: '/app/sign-in',
+  signUp: '/app/sign-up',
+  forgotPassword: '/app/forgot-password',
+  resetPassword: '/app/reset-password',
   custom: '/app/custom',
   basket: '/app/basket',
   checkout: '/app/checkout',

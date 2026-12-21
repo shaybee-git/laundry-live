@@ -6,4 +6,7 @@ export { CheckoutScreen } from './screens/checkout-screen';
 export { CustomPieceScreen } from './screens/custom-piece-screen';
 export { OrderScreen } from './screens/order-screen';
 export { OrdersScreen } from './screens/orders-screen';
+export { ForgotPasswordScreen } from './screens/forgot-password-screen';
+export { ResetPasswordScreen } from './screens/reset-password-screen';
 export { SignInScreen } from './screens/sign-in-screen';
+export { SignUpScreen } from './screens/sign-up-screen';

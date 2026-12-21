@@ -59,11 +59,21 @@ export const customerApi = createApiClient(apiTransport('customer'));
 export const adminApi = createApiClient(apiTransport('admin'));
 
 /**
- * The code the mock "sends", so the verify step can fill it in like SMS
- * auto-fill. Null with the real API: codes only arrive by SMS or email.
+ * The code the mock "emails", so the verify step can fill it in for testers.
+ * Null with the real API: codes only arrive by email.
  */
 export async function simulatedCode(kind: SessionKind): Promise<string | null> {
   if (!mocking) return null;
   const mocks = await loadMocks();
-  return kind === 'admin' ? mocks.MOCK_ADMIN_OTP : mocks.MOCK_OTP;
+  return kind === 'admin' ? mocks.MOCK_ADMIN_OTP : mocks.MOCK_EMAIL_CODE;
+}
+
+/**
+ * The password reset link the in-tab mock just "emailed", so testers can open
+ * it. Null with the real API or the shared mock server: it only arrives by email.
+ */
+export async function testResetToken(email: string): Promise<string | null> {
+  if (publicEnv.mocks !== 'app') return null;
+  const mocks = await loadMocks();
+  return mocks.mockLastEmail(email, 'reset_link');
 }

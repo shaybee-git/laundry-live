@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signInCustomer } from './helpers';
+import { MOCK_CUSTOMER, MOCK_PASSWORD, signInCustomer } from './helpers';
 
 test.describe('customer web app', () => {
   test('private pages send signed-out visitors to sign-in', async ({ page }) => {
@@ -9,10 +9,9 @@ test.describe('customer web app', () => {
 
   test('sign-in ignores an off-site next link', async ({ page }) => {
     await page.goto('/app/sign-in?next=//evil.example');
-    await page.getByTestId('phone-input').fill('0300 123 4567');
-    await page.getByTestId('send-code').click();
-    await expect(page.getByTestId('verify')).toBeEnabled({ timeout: 10_000 });
-    await page.getByTestId('verify').click();
+    await page.getByTestId('identifier-input').fill(MOCK_CUSTOMER.email);
+    await page.getByTestId('password-input').fill(MOCK_PASSWORD);
+    await page.getByTestId('sign-in').click();
     await page.waitForURL(
       (url) =>
         url.origin === new URL(page.url()).origin &&

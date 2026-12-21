@@ -1,12 +1,15 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Signs in as the mock customer; the mock fills the code in by itself. */
+/** The seeded mock customer (dev data, see packages/mocks/README.md). */
+export const MOCK_CUSTOMER = { phone: '0300 123 4567', email: 'ayesha.khan@example.com' };
+export const MOCK_PASSWORD = 'Dhulai2026';
+
+/** Signs in as the mock customer with mobile number + password; no code is sent. */
 export async function signInCustomer(page: Page, next = '/app') {
   await page.goto(`/app/sign-in?next=${encodeURIComponent(next)}`);
-  await page.getByTestId('phone-input').fill('0300 123 4567');
-  await page.getByTestId('send-code').click();
-  await expect(page.getByTestId('verify')).toBeEnabled({ timeout: 10_000 });
-  await page.getByTestId('verify').click();
+  await page.getByTestId('identifier-input').fill(MOCK_CUSTOMER.phone);
+  await page.getByTestId('password-input').fill(MOCK_PASSWORD);
+  await page.getByTestId('sign-in').click();
   await page.waitForURL(`**${next}`);
 }
 
