@@ -1,5 +1,5 @@
 import { type IconName, NATIVE_FONT_FACES } from '@dhulai/tokens';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 import { GlassView } from '../glass/glass-view';
 import { Icon } from '../icons/icon';
@@ -15,6 +15,8 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placehol
   prefix?: string;
   /** Error under the field; also turns the rim red and is announced. */
   error?: string;
+  /** A control at the end of the field, e.g. show/hide password. */
+  trailing?: ReactNode;
 }
 
 /** Labelled glass input, 56 pt tall (prototype `.fld` / `.inp`). */
@@ -23,6 +25,7 @@ export function TextField({
   icon,
   prefix,
   error,
+  trailing,
   onFocus,
   onBlur,
   ...input
@@ -70,6 +73,7 @@ export function TextField({
             { color: colors.ink, textAlign: direction === 'rtl' ? 'right' : 'left' },
           ]}
         />
+        {trailing}
       </GlassView>
       {error ? (
         <Text

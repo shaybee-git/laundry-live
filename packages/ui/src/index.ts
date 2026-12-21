@@ -22,6 +22,7 @@ export * from './components/toggle';
 export * from './components/radio';
 export * from './components/quantity-stepper';
 export * from './components/text-field';
+export * from './components/password-field';
 export * from './components/otp-input';
 export * from './components/card';
 export * from './components/list-row';
