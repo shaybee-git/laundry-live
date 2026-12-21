@@ -1,0 +1,38 @@
+{
+  "name": "@dhulai/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Typed /v1 client and TanStack Query hooks used by the Dhulai apps. Talks to the mocks now and the real API from Phase 6.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "5.108.9",
+    "react": "19.3.0"
+  },
+  "dependencies": {
+    "@dhulai/contracts": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@dhulai/config": "workspace:*",
+    "@dhulai/mocks": "workspace:*",
+    "@tanstack/react-query": "5.108.9",
+    "@types/react": "19.3.3",
+    "eslint": "10.17.0",
+    "react": "19.3.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

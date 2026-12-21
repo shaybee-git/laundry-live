@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+design/
+DHULAI_MASTER_PROMPT.md
+**/.expo/
+**/.next/
+**/dist/
+**/coverage/
+**/android/
+**/ios/
+packages/tokens/css/theme.css
+**/expo-env.d.ts

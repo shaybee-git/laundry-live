@@ -1,0 +1,8 @@
+/*
+ * Tailwind 4 preset for apps/web. Import after `@import "tailwindcss";`.
+ * Token values live in @dhulai/tokens; dark mode follows the `.dark` class
+ * that the theme provider sets (Light / Dark / System).
+ */
+@import '@dhulai/tokens/theme.css';
+
+@custom-variant dark (&:where(.dark, .dark *));

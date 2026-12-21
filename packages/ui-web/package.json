@@ -1,0 +1,50 @@
+{
+  "name": "@dhulai/ui-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Dhulai web design system (shadcn style): glass components, motion, icons, illustrations and charts for the website, customer web app and admin panel.",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./styles.css": "./src/styles.css",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-dom": "*"
+  },
+  "dependencies": {
+    "@dhulai/i18n": "workspace:*",
+    "@dhulai/tokens": "workspace:*",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "motion": "15.0.3",
+    "radix-ui": "1.9.1",
+    "tailwind-merge": "3.7.3",
+    "use-intl": "4.16.2"
+  },
+  "devDependencies": {
+    "@dhulai/config": "workspace:*",
+    "@storybook/react-vite": "11.0.7",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "storybook": "11.0.7",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.2"
+  }
+}

@@ -1,51 +1,36 @@
 {
-  "name": "skoon_pk",
-  "version": "0.0.1",
+  "name": "dhulai",
   "private": true,
-  "scripts": {
-    "start": "node node_modules/react-native/local-cli/cli.js start",
-    "test": "jest"
+  "description": "Dhulai — laundry pickup and delivery for Pakistan. Monorepo for the mobile apps, website and API.",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=12.29.0"
   },
-  "dependencies": {
-    "@react-native-community/async-storage": "^1.6.1",
-    "axios": "^0.19.0",
-    "moment": "^2.24.0",
-    "native-base": "^2.12.2",
-    "react": "16.8.3",
-    "react-native": "0.59.4",
-    "react-native-android-location-enabler": "^1.1.0",
-    "react-native-confirmation-code-input": "^1.0.4",
-    "react-native-dialog": "^5.6.0",
-    "react-native-elements": "^1.1.0",
-    "react-native-fetch-blob": "^0.10.8",
-    "react-native-gesture-handler": "^1.3.0",
-    "react-native-image-picker": "^1.0.1",
-    "react-native-loading-spinner-overlay": "^1.0.1",
-    "react-native-maps": "^0.25.0",
-    "react-native-modal-datetime-picker": "^7.5.0",
-    "react-native-paper": "^2.16.0",
-    "react-native-progress-circle": "^2.0.1",
-    "react-native-simple-dialogs": "^1.1.0",
-    "react-native-simple-radio-button": "^2.7.3",
-    "react-native-snackbar": "^2.0.2",
-    "react-native-ui-stepper": "^1.2.4",
-    "react-native-vector-icons": "^6.6.0",
-    "react-navigation": "^3.11.1",
-    "react-navigation-material-bottom-tabs": "^1.0.0",
-    "react-navigation-transitions": "^1.0.11",
-    "react-redux": "^7.1.0",
-    "redux": "^4.0.4"
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "doctor": "turbo run doctor",
+    "prepare": "husky",
+    "brand:assets": "node scripts/brand/generate-brand-assets.mjs"
   },
   "devDependencies": {
-    "@babel/core": "7.5.5",
-    "@babel/runtime": "7.5.5",
-    "babel-jest": "24.8.0",
-    "jest": "24.8.0",
-    "jetifier": "^1.6.4",
-    "metro-react-native-babel-preset": "0.55.0",
-    "react-test-renderer": "16.8.3"
-  },
-  "jest": {
-    "preset": "react-native"
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@dhulai/config": "workspace:*",
+    "@expo-google-fonts/inter": "0.4.3",
+    "@expo-google-fonts/outfit": "0.4.3",
+    "@resvg/resvg-js": "2.6.2",
+    "eslint": "10.17.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.2",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3"
   }
 }

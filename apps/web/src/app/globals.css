@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+@import '@dhulai/config/tailwind/web-preset.css';
+@import '@dhulai/ui-web/styles.css';
+@import 'lenis/dist/lenis.css';
+
+@layer base {
+  body {
+    @apply bg-field font-body text-body text-ink antialiased;
+  }
+}
