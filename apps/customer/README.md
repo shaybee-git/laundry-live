@@ -21,7 +21,7 @@ pnpm dev                 # Metro on port 8081
 
 ## Mock API (Phases 3–5)
 
-In development every API call is answered inside the app by `@dhulai/mocks` (`src/lib/api.ts`). The sign-in code is filled in for you, like SMS auto-fill. **Account → Developer tools** (development builds only) changes latency, failure rate and resets the data. Set `EXPO_PUBLIC_API_MOCKS=server` to use the shared mock server with the Partner and Admin apps (see `apps/admin/README.md`), or `off` to call the API at `EXPO_PUBLIC_API_URL` instead.
+In development every API call is answered inside the app by `@dhulai/mocks` (`src/lib/api.ts`). Sign in with `ayesha.khan@example.com` or `0300 123 4567` and the password `Dhulai2026` (no code is sent). **Create account** emails a 6-digit code that is filled in for you; **Forgot password?** offers to open the "emailed" reset link. **Account → Developer tools** (development builds only) changes latency, failure rate and resets the data. Set `EXPO_PUBLIC_API_MOCKS=server` to use the shared mock server with the Partner and Admin apps (see `apps/admin/README.md`), or `off` to call the API at `EXPO_PUBLIC_API_URL` instead.
 
 ## Tests
 

@@ -5,7 +5,10 @@ import type { ServiceKey } from '@dhulai/contracts';
 export const ROUTES = {
   onboarding: '/onboarding',
   signIn: '/sign-in',
-  verify: (phone: string) => ({ pathname: '/verify', params: { phone } }) as const,
+  signUp: '/sign-up',
+  verify: (email: string) => ({ pathname: '/verify', params: { email } }) as const,
+  forgotPassword: '/forgot-password',
+  resetPassword: (token: string) => ({ pathname: '/reset-password', params: { token } }) as const,
   home: '/',
   orders: '/orders',
   club: '/club',

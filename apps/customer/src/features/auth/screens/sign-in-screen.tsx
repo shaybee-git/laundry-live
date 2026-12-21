@@ -1,36 +1,52 @@
-import { useRequestOtp } from '@dhulai/api-client';
-import { BrandMark, Button, Text, TextField, useTheme, useToast } from '@dhulai/ui';
-import { normalizePkMobile } from '@dhulai/utils';
+import { useSignIn } from '@dhulai/api-client';
+import { BrandMark, Button, PasswordField, Text, TextField, useTheme, useToast } from '@dhulai/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { Screen } from '@/components/screen';
 import { ROUTES } from '@/constants/routes';
+import { startSession } from '@/lib/session';
 import { SocialButton } from '../components/social-button';
 import { useAuthError } from '../hooks/use-auth-error';
+import { toIdentifier } from '../utils/identifier';
 
-/** Phone-first sign in (prototype `login`); Apple and Google come with the live app. */
+/** Leave the sign-in flow: back to where the guest started, or Home. */
+export function finishSignIn() {
+  if (router.canDismiss()) router.dismissAll();
+  router.replace(ROUTES.home);
+}
+
+/**
+ * Email or mobile number + password (prototype `login`). Signing in never
+ * sends a code; the emailed code is only for creating an account.
+ */
 export function SignInScreen() {
   const t = useTranslations();
   const toast = useToast();
   const { colors } = useTheme();
-  const requestOtp = useRequestOtp();
+  const signIn = useSignIn();
   const authError = useAuthError();
-  const [number, setNumber] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [idError, setIdError] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
 
-  const send = () => {
-    const phone = normalizePkMobile(number);
-    if (!phone) {
-      setError(t('auth.invalidPhone'));
-      return;
-    }
-    setError(undefined);
-    requestOtp.mutate(phone, {
-      onSuccess: () => router.push(ROUTES.verify(phone)),
-      onError: (e) => setError(authError(e)),
-    });
+  const submit = () => {
+    const id = toIdentifier(identifier);
+    setIdError(id ? undefined : t('auth.invalidIdentifier'));
+    setError(password ? undefined : t('auth.passwordRequired'));
+    if (!id || !password || signIn.isPending) return;
+    signIn.mutate(
+      { identifier: id, password },
+      {
+        onSuccess: () => {
+          startSession(id.startsWith('+92') ? id : null);
+          finishSignIn();
+        },
+        onError: (e) => setError(authError(e)),
+      },
+    );
   };
 
   return (
@@ -41,28 +57,59 @@ export function SignInScreen() {
     >
       <Text tone="muted">{t('auth.welcomeBody')}</Text>
       <TextField
-        label={t('field.mobileNumber')}
-        icon="phone"
-        prefix="+92"
-        value={number}
-        onChangeText={setNumber}
-        placeholder={t('field.mobilePlaceholder')}
-        keyboardType="phone-pad"
-        textContentType="telephoneNumber"
-        autoComplete="tel"
-        maxLength={14}
+        label={t('field.emailOrMobile')}
+        icon="user"
+        value={identifier}
+        onChangeText={setIdentifier}
+        placeholder={t('field.emailOrMobilePlaceholder')}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        textContentType="username"
+        autoComplete="username"
+        maxLength={254}
+        error={idError}
+        returnKeyType="next"
+        testID="identifier-input"
+      />
+      <PasswordField
+        purpose="current"
+        label={t('field.password')}
+        value={password}
+        onChangeText={setPassword}
         error={error}
-        onSubmitEditing={send}
-        returnKeyType="send"
-        testID="phone-input"
+        onSubmitEditing={submit}
+        returnKeyType="go"
+        testID="password-input"
       />
+      <View style={styles.forgot}>
+        <Button
+          title={t('auth.forgot')}
+          variant="ghost"
+          small
+          onPress={() => router.push(ROUTES.forgotPassword)}
+          testID="forgot"
+        />
+      </View>
       <Button
-        title={t('auth.sendCode')}
+        title={t('auth.signIn')}
         fullWidth
-        loading={requestOtp.isPending}
-        onPress={send}
-        testID="send-code"
+        loading={signIn.isPending}
+        onPress={submit}
+        testID="sign-in"
       />
+      <View style={styles.row}>
+        <Text variant="caption" tone="muted">
+          {t('auth.newHere')}
+        </Text>
+        <Button
+          title={t('auth.createAccount')}
+          variant="ghost"
+          small
+          onPress={() => router.push(ROUTES.signUp)}
+          testID="create-account"
+        />
+      </View>
       <View style={styles.or}>
         <View style={[styles.hr, { backgroundColor: colors.rim }]} />
         <Text variant="caption" tone="muted">
@@ -88,6 +135,8 @@ export function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
+  forgot: { alignItems: 'flex-end', marginTop: -8 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   or: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 6 },
   hr: { flex: 1, height: 1 },
 });

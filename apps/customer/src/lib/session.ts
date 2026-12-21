@@ -7,7 +7,7 @@ import { STORAGE_KEYS, storage } from '@/lib/storage';
  */
 export interface SessionState {
   signedIn: boolean;
-  /** E.164 phone of the signed-in user, for display while signing in. */
+  /** E.164 phone of the signed-in user when they gave it on this device. */
   phone: string | null;
   onboarded: boolean;
 }
@@ -47,7 +47,8 @@ function update(next: Partial<SessionState>): void {
 }
 
 export const markOnboarded = () => update({ onboarded: true });
-export const startSession = (phone: string) => update({ signedIn: true, phone, onboarded: true });
+export const startSession = (phone: string | null = null) =>
+  update({ signedIn: true, phone, onboarded: true });
 export const endSession = () => update({ signedIn: false, phone: null });
 
 /** The current session; re-renders when the user signs in or out. */
